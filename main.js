@@ -7,18 +7,67 @@ const save=(k,v)=>{try{localStorage.setItem('zb-'+k,JSON.stringify(v))}catch{}};
 let arabic=read('ar',false),basket=read('bag',{}),current=0,view='',quantity=1;
 const t=(fr,ar)=>arabic?ar:fr;
 const oils=[
-{key:'Rose',name:['Huile de rose','زيت الورد'],extra:'rose ورد peau بشرة',desc:['Une huile couleur rubis pour votre rituel de soin de la peau. Un geste à garder pour soi, du premier éclat du matin à la fin de la journée.','زيت بلون الياقوت الأحمر لروتين العناية بالبشرة. كيبان لونو من خلال الزجاج الشفاف مع كل قطرة.']},
-{key:'Almond',name:['Huile d’amande','زيت اللوز'],extra:'لوز almond cheveux peau شعر بشرة',desc:['L’amande accompagne deux rituels dans un seul flacon. Un format à garder à portée de main pour les soins de la peau et des cheveux.','قنينة وحدة لروتين العناية بالبشرة والشعر. لون زيت اللوز ذهبي والقطّارة كتخليك تتحكّمي فالكمية.']},
-{key:'Rosemary',name:['Huile de romarin','زيت إكليل الجبل'],extra:'rosemary ازير أزير اكليل الجبل شعر cheveux',desc:['Au Maroc, on l’appelle aussi azir. Le romarin trouve sa place dans notre collection d’huiles pour les cheveux, en flacon de 50 ml.','إكليل الجبل، اللي كنعرفوه فالمغرب باسم أزير. اخترناه لمجموعة زيوت العناية بالشعر فقنينة ديال 50 مل.']},
-{key:'Blend',name:['Mélange capillaire','خلطة الزيوت الطبيعية'],extra:'hair blend cheveux شعر خلطة مزيج huiles',desc:['Plusieurs huiles naturelles réunies dans une formule dédiée aux cheveux. Le mélange est déjà prêt, sans avoir à doser chaque huile séparément.','مجموعة من الزيوت الطبيعية للعناية بالشعر فخلطة وحدة واجدة، بلا ما تحتاجي تعبّري كل زيت بوحدو.']}
+ {
+  key:'Rose',name:['Huile de rose','زيت الورد'],
+  extra:'rose ورد peau بشرة',
+  summary:[
+   'Une touche de rose pour la peau.',
+   'لمسة ديال الورد للعناية ببشرتك.'
+  ],
+  desc:[
+   'D’un rouge rubis, l’huile de rose est dédiée au soin de la peau. Sa pipette vous permet de choisir la quantité qui vous convient, goutte après goutte.',
+   'زيت الورد بلونو الأحمر بحال الياقوت، مخصّص للعناية بالبشرة. بالقطّارة تقدري تتحكّمي فالكمية اللي كتناسبك، قطرة بقطرة.'
+  ]
+ },
+ {
+  key:'Almond',name:['Huile d’amande','زيت اللوز'],
+  extra:'لوز almond cheveux peau شعر بشرة',
+  summary:[
+   'Un seul flacon pour la peau et les cheveux.',
+   'قنينة وحدة لبشرتك وشعرك.'
+  ],
+  desc:[
+   'De la peau aux cheveux, l’huile d’amande vous accompagne dans les deux rituels. Son flacon de 50 ml trouve facilement sa place dans une trousse de voyage.',
+   'إلى بغيتي زيت واحد لبشرتك وشعرك، اختاري زيت اللوز. قنينة ديال 50 مل كتلقا بلاصتها بسهولة فحقيبة السفر ديالك.'
+  ]
+ },
+ {
+  key:'Rosemary',name:['Huile de romarin','زيت إكليل الجبل'],
+  extra:'rosemary ازير أزير اكليل الجبل شعر cheveux',
+  summary:[
+   'L’azir dans votre rituel capillaire.',
+   'أزير لروتين العناية بشعرك.'
+  ],
+  desc:[
+   'Au Maroc, on appelle le romarin « azir ». On reconnaît cette huile à ses reflets dorés aux nuances de vert. Nous l’avons choisie pour le soin des cheveux.',
+   'إكليل الجبل هو اللي كنسمّيوه فالمغرب أزير. كتعرّفي زيت أزير من لونو الذهبي اللي مايل للخضر. خصّصناه فالمجموعة ديالنا للعناية بالشعر.'
+  ]
+ },
+ {
+  key:'Blend',name:['Mélange capillaire','خلطة الزيوت الطبيعية'],
+  extra:'hair blend cheveux شعر خلطة مزيج huiles',
+  summary:[
+   'Plusieurs huiles, un seul soin capillaire.',
+   'خلطة زيوت واجدة للعناية بشعرك.'
+  ],
+  desc:[
+   'Notre mélange capillaire associe plusieurs huiles naturelles dans un même flacon. Vous profitez d’un soin prêt à l’emploi, sans avoir à mesurer chaque huile séparément.',
+   'جمعنا ليك عدة زيوت طبيعية فخلطة وحدة مخصّصة للشعر. الخلطة واجدة، ما محتاجاش تعبّري كل زيت بوحدو ولا تخلطيهم فالدار.'
+  ]
+ }
 ];
 const pack={
- key:'Pack',image:'Collection',
- name:['Pack peau & cheveux','باك العناية بالبشرة والشعر'],
- extra:'coffret collection huiles soin 4 مجموعة زيوت العناية الباك باقة شعر بشرة',
- desc:['Les quatre huiles réunies en un seul pack. L’huile de rose pour la peau, l’huile d’amande pour la peau et les cheveux, l’huile de romarin et le mélange capillaire pour les cheveux.',
-       'الباك فيه زيت الورد للبشرة، وزيت اللوز للبشرة والشعر، وزيت أزير وخلطة الزيوت الطبيعية للشعر.']
-};
+  key:'Pack',image:'Collection',name:['Pack peau & cheveux','باك العناية بالبشرة والشعر'],
+  extra:'coffret collection huiles soin 4 مجموعة زيوت العناية الباك باقة شعر بشرة',
+  summary:[
+   'Retrouvez la rose, l’amande, le romarin et notre mélange capillaire dans un seul pack.',
+   'زيت الورد، زيت اللوز، زيت أزير وخلطة الشعر مجموعين فباك واحد.'
+  ],
+  desc:[
+   'Découvrez les quatre soins de la maison en flacons de 50 ml. La rose est dédiée à la peau, le romarin et le mélange capillaire aux cheveux. L’huile d’amande accompagne les deux rituels.',
+   'فهاد الباك كتلقاي المجموعة كاملة، كل قنينة فيها 50 مل. زيت الورد لبشرتك، وزيت أزير وخلطة الزيوت الطبيعية لشعرك، وزيت اللوز تقدري تستعمليه للبشرة والشعر بجوج.'
+  ]
+ };
 const products=[...oils,pack];
 const keys=products.map(p=>p.key);
 basket=Object.fromEntries(Object.entries(basket).filter(([k,n])=>keys.includes(k)&&Number.isInteger(n)&&n>0&&n<=99));
@@ -40,7 +89,7 @@ function packCard(){
   <div>
    <span class="pack-size">${size(pack)}</span>
    <h3>${link(pack)}${t(...pack.name)}</a></h3>
-   <p>${t('Rose, amande, romarin et mélange capillaire','زيت الورد، زيت اللوز، زيت أزير وخلطة الشعر')}</p>
+   <p class="pack-summary">${t(...pack.summary)}</p>
    <strong>${amount(price(pack))}</strong>
    <span class="pack-delivery">${delivery()}</span>
    <button class="button cream" data-add="Pack">${t('Ajouter le pack au panier','زيدي الباك للسلة')}</button>
@@ -66,7 +115,7 @@ function render(){
  heading('.intro h2',t('Nos huiles <em>signature</em>','زيوتنا المميّزة'));
  heading('#filters',[t('Toutes les huiles','كل الزيوت'),t('Peau','البشرة'),t('Cheveux','الشعر')].map((v,i)=>'<button data-filter="'+i+'" aria-pressed="'+(i===0)+'">'+v+'</button>').join(''));
  one('#filters').ariaLabel=t('Choisir votre rituel','اختاري نوع العناية');
- heading('.catalog',packCard()+oils.map(p=>'<article class="item" data-oil="'+p.key+'">'+link(p)+'<div class="visual"><img src="assets/'+p.key+'.webp" loading="lazy" alt=""><img class="alternate" src="assets/hero-'+p.key+'.webp" loading="lazy" alt=""><span class="discover-more">'+t("Découvrir","اكتشفي الزيت")+'</span></div><h3>'+t(...p.name)+'</h3><small>'+meta(p)+'</small></a><button class="add" aria-label="'+t('Ajouter au panier','زيدي للسلة')+' · '+t(...p.name)+'" data-add="'+p.key+'">'+icon('plus')+'</button></article>').join(''));
+ heading('.catalog',packCard()+oils.map(p=>'<article class="item" data-oil="'+p.key+'">'+link(p)+'<div class="visual"><img src="assets/'+p.key+'.webp" loading="lazy" alt=""><img class="alternate" src="assets/hero-'+p.key+'.webp" loading="lazy" alt=""><span class="discover-more">'+t("Découvrir","اكتشفي الزيت")+'</span></div><h3>'+t(...p.name)+'</h3><p class="oil-summary">'+t(...p.summary)+'</p><small>'+meta(p)+'</small></a><button class="add" aria-label="'+t('Ajouter au panier','زيدي للسلة')+' · '+t(...p.name)+'" data-add="'+p.key+'">'+icon('plus')+'</button></article>').join(''));
  heading('.prose .eyebrow',t('La Maison','عن زيوت بلادي'));
  heading('.prose h2',t('Une goutte de chez nous, <em>un instant à soi.</em>','قطرة من بلادي<br>ولحظة ليا'));
  heading('.prose p',t('Au Maroc, les huiles ont une place familière dans nos gestes de beauté. Chez Zoyot Bladi, nous en avons choisi quatre pour accompagner ces moments, de la rose pour la peau au romarin pour les cheveux.','فالدار المغربية، الزيوت عندها بلاصتها فروتين الجمال. فزيوت بلادي اخترنا ليك أربع قنينات، من الورد للبشرة حتى لأزير للشعر. كل وحدة عندها مكانها فاللحظة اللي كتخصّصي لراسك.'));
@@ -108,7 +157,7 @@ function draw(k){
  let result='';
  if(p){
  quantity=1;
- result='<div class="detailBox"><img class="detail" src="assets/'+(p.image||p.key)+'.webp" alt="'+t(...p.name)+'"></div><div class="label">'+meta(p)+'</div><div class="delivery">'+icon('flower')+delivery()+'</div>'+(p===pack?'<b>'+savings()+'</b>':'')+'<p>'+t(...p.desc)+'</p><span class="minor">'+(p===pack?t('4 flacons en verre avec pipette','4 قنينات زجاجية مع قطّارة لكل وحدة'):t('Flacon en verre avec pipette','قنينة زجاجية مع قطّارة'))+'</span><div class="buy">'+quantities(1,'product')+'<button class="button" data-add="'+k+'">'+t('Ajouter au panier','زيدي للسلة')+'</button></div>'
+ result='<div class="detailBox"><img class="detail" src="assets/'+(p.image||p.key)+'.webp" alt="'+t(...p.name)+'"></div><div class="label">'+meta(p)+'</div><div class="delivery">'+icon('flower')+delivery()+'</div>'+(p===pack?'<b>'+savings()+'</b>':'')+'<p class="product-description">'+t(...p.desc)+'</p><span class="minor">'+(p===pack?t('4 flacons en verre avec pipette','4 قنينات زجاجية مع قطّارة لكل وحدة'):t('Flacon en verre avec pipette','قنينة زجاجية مع قطّارة'))+'</span><div class="buy">'+quantities(1,'product')+'<button class="button" data-add="'+k+'">'+t('Ajouter au panier','زيدي للسلة')+'</button></div>'
  }else if(k==='menu')result='<nav class="links">'+one('header .links').innerHTML+'</nav>';
  else if(k==='search')result='<input id="searchInput" type="search" aria-label="'+titles().search+'" placeholder="'+t('Rose, romarin, cheveux…','الورد، أزير، الشعر…')+'"><div id="matches"></div>';
  else if(k==='privacy')result='<p>'+t('Votre langue et votre panier sont enregistrés dans ce navigateur. Vous pouvez retirer chaque article du panier ou effacer les données du site dans votre navigateur.','اختيار اللغة والسلة كيتحفظو فهاد المتصفح. تقدري تحيدي كل منتج من السلة أو تمسحي بيانات الموقع فالمتصفح ديالك.')+'</p><p>'+t('Le site ne demande ni adresse ni paiement. Les informations que vous décidez d’envoyer par messagerie sont traitées selon les règles du service choisi.','الموقع ما كيطلب لا عنوان لا أداء. المعلومات اللي كتختاري تصيفطي عبر تطبيقات التواصل كتخضع لشروط التطبيق اللي اخترتي.')+'</p>';
@@ -138,7 +187,7 @@ function draw(k){
 }
 function matches(value){
  const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064B-\u065F'’]/g,'');
- let found=products.filter(p=>norm(value).split(/\s+/).every(w=>norm([p.key,...p.name,p.extra,...(p===pack?p.desc:[]),'huile زيت'].join(' ')).includes(w)));
+ let found=products.filter(p=>norm(value).split(/\s+/).every(w=>norm([p.key,...p.name,...p.summary,p.extra,...(p===pack?p.desc:[]),'huile زيت'].join(' ')).includes(w)));
  heading('#matches',found.map(p=>'<a class="row" href="#'+p.key+'" data-product="'+p.key+'">'+img(p)+'<div><b>'+t(...p.name)+'</b><span class="minor">'+meta(p)+'</span></div>'+icon('plus')+'</a>').join('')||'<p>'+t('Aucune huile trouvée. Essayez « rose » ou « amande ».','ما لقينا حتى منتج. جرّبي الورد أو اللوز.')+'</p>')
 }
 const language=open=>{one('#languages').hidden=!open;one('#lang').setAttribute('aria-expanded',String(open))};

@@ -140,3 +140,15 @@ dialog[open]::backdrop{animation:veil .4s both}
 .delivery{justify-content:flex-start;font-size:.9375rem;color:#75442c;margin-bottom:12px}
 .delivery span{margin-inline-start:auto;white-space:nowrap}
 [dir=rtl] .shipping-banner{font-size:.875rem}
+
+/* Keep prices aligned when a product summary wraps. */
+.item>a{display:flex;flex-direction:column;height:100%}
+.item .visual{flex:none;width:100%}
+.oil-summary{margin:5px auto 10px;max-width:28ch;color:#71483f;font-size:.9375rem;line-height:1.5;text-wrap:balance}
+.item small{margin-top:auto;color:var(--wine)}
+.pack-summary{max-width:44ch;margin-inline:auto;text-wrap:balance}
+.product-description{line-height:1.8;text-wrap:pretty}
+[dir=rtl] .oil-summary{line-height:1.8}
+@media(max-width:700px){
+ .oil-summary{font-size:.84375rem;margin-block:3px 8px}
+}
