@@ -49,7 +49,7 @@
  one('.spot').addEventListener('pointerleave',()=>{captionHover=false;sync()});
  one('.spot').addEventListener('focus',()=>{if(one('.spot').matches(':focus-visible')){captionHover=true;sync()}});
  one('.spot').addEventListener('blur',()=>{captionHover=false;sync()});
- const currentProduct=()=>products[current];
+ const currentProduct=()=>oils[current];
  hero.addEventListener('click',e=>{
   if(e.target!==hero&&e.target!==scene&&!scene.contains(e.target))return;
   const rect=scene.getBoundingClientRect();
@@ -115,7 +115,7 @@
  one('#filters').addEventListener('click',e=>{let target=e.target.closest('[data-filter]');if(target&&target.ariaPressed!=='true')refilter(target)});
  function panelMotion(key){
   const p=products.find(x=>x.key===key);
-  if(p){
+  if(p&&p!==pack){
    const box=one('.detailBox');
    const labels=[t('Photo du flacon','صورة القنينة'),t('Photo sur soie','صورة على الحرير')];
    box.insertAdjacentHTML('beforeend','<img class="secondShot" alt="" src="assets/hero-'+key+'.webp">');
