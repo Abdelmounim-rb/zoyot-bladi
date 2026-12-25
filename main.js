@@ -100,7 +100,7 @@ function render(){
  document.documentElement.lang=t('fr','ar');document.documentElement.dir=t('ltr','rtl');
  document.title=t('Zoyot Bladi — Huiles naturelles pour la peau et les cheveux','زيوت بلادي — زيوت طبيعية للبشرة والشعر');
  heading('.shipping-banner',icon('flower')+delivery()+icon('flower'));
- const nav=[['collection',t('Nos huiles','زيوتنا')],['maison',t('La Maison','قصّتنا')],['faq',t('Questions','أسئلة شائعة')]].map(([id,label])=>'<a href="#'+id+'">'+label+'</a>').join('');
+ const nav=[['collection',t('Nos huiles','زيوتنا')],['maison',t('La Maison','قصّتنا')],['faq',t('Questions','أسئلة شائعة')],['contact',t('Contact','تواصل معنا')]].map(([id,label])=>'<a href="#'+id+'">'+label+'</a>').join('');
  all('.links').forEach(el=>el.innerHTML=nav);
  heading('#lang span',t('FR','عربي'));one('#lang').ariaLabel=t('Langue, français','اللغة، العربية');
  all('[data-open]').forEach(el=>el.ariaLabel=titles()[el.dataset.open]);
@@ -120,6 +120,10 @@ function render(){
  heading('.prose h2',t('Une goutte de chez nous, <em>un instant à soi.</em>','قطرة من بلادي<br>ولحظة ليا'));
  heading('.prose p',t('Au Maroc, les huiles ont une place familière dans nos gestes de beauté. Chez Zoyot Bladi, nous en avons choisi quatre pour accompagner ces moments, de la rose pour la peau au romarin pour les cheveux.','فالدار المغربية، الزيوت عندها بلاصتها فروتين الجمال. فزيوت بلادي اخترنا ليك أربع قنينات، من الورد للبشرة حتى لأزير للشعر. كل وحدة عندها مكانها فاللحظة اللي كتخصّصي لراسك.'));
  heading('.prose a',t('Explorer les huiles','اكتشفي الزيوت'));
+ heading('#contact-title',t('Nous <em>contacter</em>','تواصل معنا'));
+ heading('#contact-email',t('E-mail','البريد الإلكتروني'));
+ heading('#contact-phone',t('Téléphone','الهاتف'));
+ heading('#contact-instagram',t('Instagram','إنستغرام'));
  heading('#faq .eyebrow',t('À votre écoute','حنا معاك'));
  heading('#faq h2',t('Vos <em>questions</em>','أسئلة شائعة'));
  const faqs=[
