@@ -1,6 +1,7 @@
 'use strict';
-const settings={instagram:'',whatsapp:'',prices:{Rose:99,Almond:129,Rosemary:99,Blend:129,Pack:249}};
+const settings={instagram:'',prices:{Rose:99,Almond:129,Rosemary:99,Blend:129,Pack:249}};
 const one=s=>document.querySelector(s),all=s=>document.querySelectorAll(s);
+const whatsappUrl=one('#whatsapp-link').href;
 const panel=one('#drawer'),inside=one('#inside');
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('zb-'+k))??f}catch{return f}};
 const save=(k,v)=>{try{localStorage.setItem('zb-'+k,JSON.stringify(v))}catch{}};
@@ -82,7 +83,7 @@ const icon=k=>'<svg class="ic" aria-hidden="true"><use href="#i-'+k+'"/></svg>';
 const img=p=>'<img src="assets/'+(p.image||p.key)+'.webp" alt="" loading="lazy">';
 const link=p=>'<a href="#'+p.key+'" data-product="'+p.key+'">';
 const heading=(el,s)=>one(el).innerHTML=s;
-const messageHelp=()=>t('Copiez la liste et envoyez-la par message privé à Zoyot Bladi sur Instagram. Indiquez votre ville pour connaître le délai de livraison.','نسخي اللائحة وصيفطيها لزيوت بلادي فالخاص على إنستغرام. زيدي المدينة ديالك باش نأكدو ليك مدة التوصيل.');
+const messageHelp=()=>t('Ajoutez votre ville pour connaître le délai de livraison. Ouvrez WhatsApp pour envoyer votre message ou copiez-le pour Instagram.','زيدي المدينة ديالك باش نأكدو ليك مدة التوصيل. حلّي واتساب وصيفطي الرسالة، أو نسخيها وصيفطيها لينا فالخاص على إنستغرام.');
 function packCard(){
  return `<article class="pack">
   <a href="#Pack" data-product="Pack" aria-label="${t(...pack.name)}">${img(pack)}<span class="pack-badge">${savings()}</span></a>
@@ -123,6 +124,7 @@ function render(){
  heading('#contact-title',t('Nous <em>contacter</em>','تواصل معنا'));
  heading('#contact-email',t('E-mail','البريد الإلكتروني'));
  heading('#contact-phone',t('Téléphone','الهاتف'));
+ heading('#contact-whatsapp',t('WhatsApp','واتساب'));
  heading('#contact-instagram',t('Instagram','إنستغرام'));
  heading('#faq .eyebrow',t('À votre écoute','حنا معاك'));
  heading('#faq h2',t('Vos <em>questions</em>','أسئلة شائعة'));
@@ -170,9 +172,8 @@ function draw(k){
  result=list.length?list.map(p=>'<div class="row">'+img(p)+'<div>'+link(p)+'<b>'+t(...p.name)+'</b></a><small class="minor">'+meta(p)+'</small><br>'+quantities(basket[p.key],p.key)+'</div><button class="remove" aria-label="'+t('Retirer','حيدي')+' '+t(...p.name)+'" data-remove="'+p.key+'">'+icon('close')+'</button></div>').join('')+'<p class="delivery">'+delivery()+'<span>'+amount(0)+'</span></p><p class="sum">'+totalLabel()+'<b>'+amount(orderTotal())+'</b></p>'+'<button class="button" data-open="order">'+t('Préparer ma demande','وجّدي رسالة الطلب')+'</button>':'<p>'+t('Votre panier est vide.','السلّة ديالك خاوية.')+'</p>';
  result+='<a class="textlink" href="#collection">'+t('Voir la collection','شوفي المجموعة')+'</a>'
  }else if(k==='order'){
- result='<p>'+messageHelp()+'</p><textarea id="note" aria-label="'+titles().order+'" rows="7"></textarea><button class="button" id="copy">'+t('Copier le message','نسخي الرسالة')+'</button><div role="status" id="result"></div>';
+ result='<p>'+messageHelp()+'</p><textarea id="note" aria-label="'+titles().order+'" rows="7"></textarea><a class="button" id="wa" target="_blank" rel="noopener noreferrer">'+t('Ouvrir WhatsApp','فتحي واتساب')+'</a><button class="button outline" id="copy">'+t('Copier le message','نسخي الرسالة')+'</button><div role="status" id="result"></div>';
  if(settings.instagram)result+='<a class="button outline" href="https://ig.me/m/'+settings.instagram+'" target="_blank" rel="noopener">Instagram</a>';
- if(settings.whatsapp)result+='<a class="button outline" id="wa" target="_blank" rel="noopener">WhatsApp</a>';
  if(navigator.share)result+='<button class="button outline" id="share">'+t('Partager la demande','شاركي الطلب')+'</button>';
  result+='<button class="textlink" data-open="bag">'+t('Modifier le panier','بدّلي السلة')+'</button>'
  }
@@ -183,7 +184,9 @@ function draw(k){
  if(k==='order'){
  const note=one('#note');
  note.value=[t('Bonjour Zoyot Bladi, je souhaite commander','سلام زيوت بلادي، بغيت نطلب'),...products.filter(p=>basket[p.key]).map(p=>basket[p.key]+' × '+t(...p.name)+' ('+size(p)+') — '+amount(basket[p.key]*price(p))),delivery(),totalLabel()+' — '+amount(orderTotal()),t('Pouvez-vous me confirmer le délai de livraison ? Merci.','ممكن تأكدو ليا مدة التوصيل؟ شكراً.')].join('\n');
- if(one('#wa')){note.oninput=()=>one('#wa').href='https://wa.me/'+settings.whatsapp+'?text='+encodeURIComponent(note.value);note.oninput()}
+ const wa=one('#wa');
+ note.oninput=()=>wa.href=whatsappUrl+'?text='+encodeURIComponent(note.value);
+ note.oninput();
  one('#copy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(note.value);ok=true}catch{note.select();try{ok=document.execCommand('copy')}catch{}}
  one('#result').textContent=ok?t('Message copié. Collez-le dans votre conversation.','تنسخات الرسالة. لصقيها فالمحادثة.'):t('Sélectionnez le texte et copiez-le.','اختاري النص ونسخيه.')};
  if(one('#share'))one('#share').onclick=async()=>{try{await navigator.share({text:note.value})}catch(e){if(e.name!=='AbortError')one('#result').textContent=t('Copiez le message pour le partager.','نسخي الرسالة باش تشاركيها.')}};
