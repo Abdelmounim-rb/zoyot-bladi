@@ -25,14 +25,15 @@ basket=Object.fromEntries(Object.entries(basket).filter(([k,n])=>keys.includes(k
 const price=p=>settings.prices[p.key],amount=n=>n+t(' DH',' درهم');
 const size=p=>p===pack?t('4 × 50 ml','4 قنينات، 50 مل لكل وحدة'):t('50 ml','50 مل');
 const meta=p=>size(p)+'  ·  '+amount(price(p));
-const subtotal=()=>products.reduce((sum,p)=>sum+(basket[p.key]||0)*price(p),0);
-const subtotalLabel=()=>t('Sous-total hors livraison','المجموع بلا توصيل');
+const orderTotal=()=>products.reduce((sum,p)=>sum+(basket[p.key]||0)*price(p),0);
+const totalLabel=()=>t('Total','المجموع');
+const delivery=()=>t('Livraison gratuite partout au Maroc','التوصيل مجاني فالمغرب كامل');
 const savings=()=>t('Économisez ','وفّري ')+amount(oils.reduce((sum,p)=>sum+price(p),0)-price(pack));
 const icon=k=>'<svg class="ic" aria-hidden="true"><use href="#i-'+k+'"/></svg>';
 const img=p=>'<img src="assets/'+(p.image||p.key)+'.webp" alt="" loading="lazy">';
 const link=p=>'<a href="#'+p.key+'" data-product="'+p.key+'">';
 const heading=(el,s)=>one(el).innerHTML=s;
-const messageHelp=()=>t('Copiez la liste et envoyez-la par message privé à Zoyot Bladi sur Instagram. Indiquez votre ville pour connaître les frais et le délai de livraison.','نسخي اللائحة وصيفطيها لزيوت بلادي فالخاص على إنستغرام. زيدي المدينة ديالك باش نأكدو معاك ثمن ومدة التوصيل.');
+const messageHelp=()=>t('Copiez la liste et envoyez-la par message privé à Zoyot Bladi sur Instagram. Indiquez votre ville pour connaître le délai de livraison.','نسخي اللائحة وصيفطيها لزيوت بلادي فالخاص على إنستغرام. زيدي المدينة ديالك باش نأكدو ليك مدة التوصيل.');
 function packCard(){
  return `<article class="pack">
   <a href="#Pack" data-product="Pack" aria-label="${t(...pack.name)}">${img(pack)}<span class="pack-badge">${savings()}</span></a>
@@ -41,6 +42,7 @@ function packCard(){
    <h3>${link(pack)}${t(...pack.name)}</a></h3>
    <p>${t('Rose, amande, romarin et mélange capillaire','زيت الورد، زيت اللوز، زيت أزير وخلطة الشعر')}</p>
    <strong>${amount(price(pack))}</strong>
+   <span class="pack-delivery">${delivery()}</span>
    <button class="button cream" data-add="Pack">${t('Ajouter le pack au panier','زيدي الباك للسلة')}</button>
   </div>
  </article>`;
@@ -48,6 +50,7 @@ function packCard(){
 function render(){
  document.documentElement.lang=t('fr','ar');document.documentElement.dir=t('ltr','rtl');
  document.title=t('Zoyot Bladi — Huiles naturelles pour la peau et les cheveux','زيوت بلادي — زيوت طبيعية للبشرة والشعر');
+ heading('.shipping-banner',icon('flower')+delivery()+icon('flower'));
  const nav=[['collection',t('Nos huiles','زيوتنا')],['maison',t('La Maison','قصّتنا')],['faq',t('Questions','أسئلة شائعة')]].map(([id,label])=>'<a href="#'+id+'">'+label+'</a>').join('');
  all('.links').forEach(el=>el.innerHTML=nav);
  heading('#lang span',t('FR','عربي'));one('#lang').ariaLabel=t('Langue, français','اللغة، العربية');
@@ -74,7 +77,7 @@ function render(){
  [t('Quelle huile choisir ?','كيفاش نختار الزيت ديالي؟'),t('Pour la peau, découvrez la rose ou l’amande. Pour les cheveux, choisissez entre le romarin, l’amande et notre mélange capillaire.','للبشرة عندك الورد واللوز. للشعر عندك إكليل الجبل واللوز وخلطة الزيوت الطبيعية.')],
  [t('Quel est le format des flacons ?','شحال كتساع كل قنينة؟'),t('Les quatre huiles sont proposées en flacon de verre transparent de 50 ml avec une pipette compte-gouttes.','كل قنينة فيها 50 مل، بزجاج شفاف وقطّارة.')],
  [t('Comment préparer ma commande ?','كيفاش نوجد الطلب ديالي؟'),t('Ajoutez les huiles à votre panier, ajustez les quantités et préparez votre message. ','زيدي الزيوت للسلة، اختاري الكمية ووجّدي الرسالة. ')+messageHelp()],
- [t('Comment connaître les frais de livraison ?','شحال ثمن التوصيل؟'),t('Précisez votre ville dans votre message pour connaître les frais et le délai de livraison avant de confirmer.','كتبي لينا المدينة ديالك فالرسالة باش نأكدو معاك ثمن ومدة التوصيل قبل ما تأكدي الطلب.')]
+ [t('La livraison est-elle gratuite ?','واش التوصيل مجاني؟'),delivery()+t(', pour chaque huile comme pour le pack. Précisez votre ville pour connaître le délai de livraison.','، سواء طلبتي قنينة وحدة أو الباك. صيفطي لينا المدينة ديالك باش تعرفي مدة التوصيل.')]
  ];
  heading('#answers',faqs.map(([q,a])=>'<details><summary>'+q+icon('plus')+'</summary><p>'+a+'</p></details>').join(''));
  heading('[data-open=privacy]',titles().privacy);
@@ -105,13 +108,13 @@ function draw(k){
  let result='';
  if(p){
  quantity=1;
- result='<div class="detailBox"><img class="detail" src="assets/'+(p.image||p.key)+'.webp" alt="'+t(...p.name)+'"></div><div class="label">'+meta(p)+'</div>'+(p===pack?'<b>'+savings()+'</b>':'')+'<p>'+t(...p.desc)+'</p><span class="minor">'+(p===pack?t('4 flacons en verre avec pipette','4 قنينات زجاجية مع قطّارة لكل وحدة'):t('Flacon en verre avec pipette','قنينة زجاجية مع قطّارة'))+'</span><div class="buy">'+quantities(1,'product')+'<button class="button" data-add="'+k+'">'+t('Ajouter au panier','زيدي للسلة')+'</button></div>'
+ result='<div class="detailBox"><img class="detail" src="assets/'+(p.image||p.key)+'.webp" alt="'+t(...p.name)+'"></div><div class="label">'+meta(p)+'</div><div class="delivery">'+icon('flower')+delivery()+'</div>'+(p===pack?'<b>'+savings()+'</b>':'')+'<p>'+t(...p.desc)+'</p><span class="minor">'+(p===pack?t('4 flacons en verre avec pipette','4 قنينات زجاجية مع قطّارة لكل وحدة'):t('Flacon en verre avec pipette','قنينة زجاجية مع قطّارة'))+'</span><div class="buy">'+quantities(1,'product')+'<button class="button" data-add="'+k+'">'+t('Ajouter au panier','زيدي للسلة')+'</button></div>'
  }else if(k==='menu')result='<nav class="links">'+one('header .links').innerHTML+'</nav>';
  else if(k==='search')result='<input id="searchInput" type="search" aria-label="'+titles().search+'" placeholder="'+t('Rose, romarin, cheveux…','الورد، أزير، الشعر…')+'"><div id="matches"></div>';
  else if(k==='privacy')result='<p>'+t('Votre langue et votre panier sont enregistrés dans ce navigateur. Vous pouvez retirer chaque article du panier ou effacer les données du site dans votre navigateur.','اختيار اللغة والسلة كيتحفظو فهاد المتصفح. تقدري تحيدي كل منتج من السلة أو تمسحي بيانات الموقع فالمتصفح ديالك.')+'</p><p>'+t('Le site ne demande ni adresse ni paiement. Les informations que vous décidez d’envoyer par messagerie sont traitées selon les règles du service choisi.','الموقع ما كيطلب لا عنوان لا أداء. المعلومات اللي كتختاري تصيفطي عبر تطبيقات التواصل كتخضع لشروط التطبيق اللي اخترتي.')+'</p>';
  else if(k==='bag'){
  let list=products.filter(p=>basket[p.key]);
- result=list.length?list.map(p=>'<div class="row">'+img(p)+'<div>'+link(p)+'<b>'+t(...p.name)+'</b></a><small class="minor">'+meta(p)+'</small><br>'+quantities(basket[p.key],p.key)+'</div><button class="remove" aria-label="'+t('Retirer','حيدي')+' '+t(...p.name)+'" data-remove="'+p.key+'">'+icon('close')+'</button></div>').join('')+'<p class="sum">'+subtotalLabel()+'<b>'+amount(subtotal())+'</b></p>'+'<button class="button" data-open="order">'+t('Préparer ma demande','وجّدي رسالة الطلب')+'</button><p class="minor">'+t('Livraison à confirmer selon votre ville.','كنأكدو ثمن التوصيل حسب المدينة.')+'</p>':'<p>'+t('Votre panier est vide.','السلّة ديالك خاوية.')+'</p>';
+ result=list.length?list.map(p=>'<div class="row">'+img(p)+'<div>'+link(p)+'<b>'+t(...p.name)+'</b></a><small class="minor">'+meta(p)+'</small><br>'+quantities(basket[p.key],p.key)+'</div><button class="remove" aria-label="'+t('Retirer','حيدي')+' '+t(...p.name)+'" data-remove="'+p.key+'">'+icon('close')+'</button></div>').join('')+'<p class="delivery">'+delivery()+'<span>'+amount(0)+'</span></p><p class="sum">'+totalLabel()+'<b>'+amount(orderTotal())+'</b></p>'+'<button class="button" data-open="order">'+t('Préparer ma demande','وجّدي رسالة الطلب')+'</button>':'<p>'+t('Votre panier est vide.','السلّة ديالك خاوية.')+'</p>';
  result+='<a class="textlink" href="#collection">'+t('Voir la collection','شوفي المجموعة')+'</a>'
  }else if(k==='order'){
  result='<p>'+messageHelp()+'</p><textarea id="note" aria-label="'+titles().order+'" rows="7"></textarea><button class="button" id="copy">'+t('Copier le message','نسخي الرسالة')+'</button><div role="status" id="result"></div>';
@@ -126,7 +129,7 @@ function draw(k){
  else one('#close').focus({preventScroll:true});
  if(k==='order'){
  const note=one('#note');
- note.value=[t('Bonjour Zoyot Bladi, je souhaite commander','سلام زيوت بلادي، بغيت نطلب'),...products.filter(p=>basket[p.key]).map(p=>basket[p.key]+' × '+t(...p.name)+' ('+size(p)+') — '+amount(basket[p.key]*price(p))),subtotalLabel()+' — '+amount(subtotal()),t('Pouvez-vous me confirmer les frais de livraison ? Merci.','ممكن تأكدو ليا ثمن التوصيل؟ شكراً.')].join('\n');
+ note.value=[t('Bonjour Zoyot Bladi, je souhaite commander','سلام زيوت بلادي، بغيت نطلب'),...products.filter(p=>basket[p.key]).map(p=>basket[p.key]+' × '+t(...p.name)+' ('+size(p)+') — '+amount(basket[p.key]*price(p))),delivery(),totalLabel()+' — '+amount(orderTotal()),t('Pouvez-vous me confirmer le délai de livraison ? Merci.','ممكن تأكدو ليا مدة التوصيل؟ شكراً.')].join('\n');
  if(one('#wa')){note.oninput=()=>one('#wa').href='https://wa.me/'+settings.whatsapp+'?text='+encodeURIComponent(note.value);note.oninput()}
  one('#copy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(note.value);ok=true}catch{note.select();try{ok=document.execCommand('copy')}catch{}}
  one('#result').textContent=ok?t('Message copié. Collez-le dans votre conversation.','تنسخات الرسالة. لصقيها فالمحادثة.'):t('Sélectionnez le texte et copiez-le.','اختاري النص ونسخيه.')};
@@ -155,7 +158,7 @@ document.addEventListener('click',event=>{
  else if(d.adjust){
  const q=el.parentElement;let v=Math.max(1,Math.min(99,(d.key==='product'?quantity:basket[d.key])+Number(d.adjust)));
  if(d.key==='product')quantity=v;
- else{basket[d.key]=v;updateCount();const total=one('.sum b');if(total)total.textContent=amount(subtotal())}
+ else{basket[d.key]=v;updateCount();const total=one('.sum b');if(total)total.textContent=amount(orderTotal())}
  q.querySelector('span').textContent=v;q.firstElementChild.disabled=v<=1;q.lastElementChild.disabled=v>=99
  }else if(el.id==='close'||el.matches('a[href^="#"]'))panel.close()
 });
