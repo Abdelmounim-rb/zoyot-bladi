@@ -103,7 +103,6 @@ body:has(dialog[open]){overflow:hidden}
 #inside .buy .qty,#inside .buy button.button{min-height:54px;margin-top:15px}
 #inside .buy button.button{padding-inline:8px;letter-spacing:.08em}
 #searchInput{width:100%;border-bottom:1px solid #75343b;padding:16px 2px;font-size:1.125rem;margin-bottom:12px}
-#note{width:100%;border:var(--line);background:#fffef910;padding:16px;resize:vertical;font-size:1rem}
 .outline{background:none;color:var(--wine);border:1px solid var(--wine)}.outline:hover{color:var(--cream)}
 #inside .textlink{margin-top:22px}
 body .sum{display:flex;gap:10px;justify-content:space-between}

@@ -85,7 +85,6 @@ const icon=k=>'<svg class="ic" aria-hidden="true"><use href="#i-'+k+'"/></svg>';
 const img=p=>'<img src="assets/'+(p.image||p.key)+'.webp" alt="" loading="lazy">';
 const link=p=>'<a href="#'+p.key+'" data-product="'+p.key+'">';
 const heading=(el,s)=>one(el).innerHTML=s;
-const messageHelp=()=>t('Précisez votre ville, puis envoyez votre commande sur WhatsApp ou copiez le message pour Instagram.','زيدي مدينتك، وصيفطي الطلب فواتساب أو نسخي الرسالة لإنستغرام.');
 const waLink=message=>whatsappUrl+'?text='+encodeURIComponent(message);
 const external='target="_blank" rel="noopener noreferrer"';
 function orderMessage(items){
@@ -96,10 +95,91 @@ function orderMessage(items){
   delivery(),payment(),totalLabel()+' — '+amount(total)
  ].join('\n');
 }
-function directOrder(p,n=1){return waLink(orderMessage([[p,n]]))}
-function orderLink(p,detail=false){
+function orderButton(p,detail=false){
  const label=t('Commander maintenant','طلبي دابا');
- return `<a class="${detail?'button express':'quick-order'}" ${detail?'id="direct-order"':''} href="${directOrder(p)}" ${external} aria-label="${label} · ${t(...p.name)} · WhatsApp">${icon('whatsapp')}${label}</a>`;
+ return `<button type="button" class="${detail?'button express':'quick-order'}" data-order="${p.key}" ${detail?'data-source="detail"':''} aria-haspopup="dialog" aria-label="${label} · ${t(...p.name)}">${icon('whatsapp')}${label}</button>`;
+}
+const fieldLabels=()=>[
+ t('Nom et prénom','الاسم الكامل'),t('Téléphone','رقم الهاتف'),
+ t('Ville','المدينة'),t('Adresse de livraison','عنوان التوصيل')
+];
+function checkoutMarkup(items){
+ const [name,phone,city,address]=fieldLabels();
+ const total=items.reduce((sum,[p,n])=>sum+price(p)*n,0);
+ return `<div class="order-summary">
+  <div class="order-head"><h3>${t('Votre commande','الطلب ديالك')}</h3><button type="button" id="edit-order">${t('Modifier','بدّلي الطلب')}</button></div>
+  <ul>${items.map(([p,n])=>`<li>${img(p)}<span>${t(...p.name)}<small>${n} × ${amount(price(p))}</small></span><b>${amount(n*price(p))}</b></li>`).join('')}</ul>
+  <div class="order-total"><span>${t('Total à payer','المجموع')}</span><strong>${amount(total)}</strong></div>
+  <div class="order-terms">${icon('truck')}<div>${delivery()}<br>${payment()}</div></div>
+ </div>
+ <form id="order-form" method="dialog" novalidate>
+  <div class="order-field"><label for="buyer-name">${name}</label>
+   <input id="buyer-name" type="text" autocomplete="name" maxlength="90" dir="auto" required></div>
+  <div class="order-field"><label for="buyer-phone">${phone}</label>
+   <input id="buyer-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="06 12 34 56 78" dir="ltr" required></div>
+  <div class="order-field"><label for="buyer-city">${city}</label>
+   <input id="buyer-city" type="text" autocomplete="address-level2" maxlength="70" dir="auto" required></div>
+  <div class="order-field"><label for="buyer-address">${address}</label>
+   <textarea id="buyer-address" autocomplete="street-address" rows="2" maxlength="250" dir="auto" placeholder="${t('N°, rue, quartier, appartement…','رقم الدار، الزنقة، الحي، الشقة…')}" required></textarea></div>
+  <button class="button" id="wa" type="submit">${icon('whatsapp')}${t('Continuer sur WhatsApp','كمّلي فواتساب')}</button>
+  <p class="order-hint">${t('Vérifiez vos coordonnées et votre commande dans WhatsApp, puis appuyez sur « Envoyer ».','راجعي الطلب والمعلومات ديالك فواتساب، وضغطي على «إرسال» باش يوصلنا الطلب.')}</p>
+  <details class="order-help"><summary>${t('Autres options','خيارات أخرى')}${icon('plus')}</summary>
+   <button type="submit" class="button outline" id="copy">${t('Copier la commande','نسخي الطلب')}</button>
+   ${settings.instagram?'<a class="button outline" href="https://ig.me/m/'+settings.instagram+'" '+external+'>Instagram</a>':''}
+   ${navigator.share?'<button type="submit" class="button outline" id="share">'+t('Partager la commande','شاركي الطلب')+'</button>':''}
+   <div role="status" id="result"></div>
+  </details>
+ </form>`;
+}
+function validPhone(value){
+ const digits=value.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[\s().-]/g,'');
+ return /^(?:0|(?:\+|00)?2120?)[5-7]\d{8}$/.test(digits)||/^\+(?!212)[1-9]\d{7,14}$/.test(digits);
+}
+// Keep edits only while this drawer is open. Never persist delivery details in the basket.
+let orderDraft=[];
+panel.addEventListener('close',()=>{
+ orderDraft=[];
+ if(view==='order')inside.replaceChildren();
+});
+function bindCheckout(items,single){
+ const form=one('#order-form');
+ const fields=['name','phone','city','address'].map(id=>one('#buyer-'+id));
+ const labels=fieldLabels();
+ const values=()=>fields.map(field=>field.value.trim().replace(/\s+/g,' '));
+ fields.forEach((field,i)=>{
+  field.value=orderDraft[i]||'';
+  field.oninput=()=>field.setCustomValidity('');
+ });
+ one('#edit-order').onclick=()=>{
+  orderDraft=values();
+  if(single)draw(single.key,null,items[0][1]);
+  else draw('bag');
+ };
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const details=values();
+  fields.forEach((field,i)=>{
+   let error='';
+   if(!details[i])error=t('Veuillez remplir ce champ.','عمّري هاد الخانة عافاك.');
+   else if(i===1&&!validPhone(details[i]))error=t('Vérifiez votre numéro de téléphone.','تأكدي من رقم الهاتف.');
+   field.setCustomValidity(error);
+  });
+  if(!form.reportValidity())return;
+  const message=[orderMessage(items),'',...details.map((v,i)=>labels[i]+' — '+v)].join('\n');
+  const status=one('#result');
+  if(e.submitter?.id==='copy'){
+   try{
+    await navigator.clipboard.writeText(message);
+    status.textContent=t('Commande copiée.','تنسخ الطلب.');
+   }catch{
+    const box=document.createElement('textarea');
+    box.readOnly=true;box.value=message;box.rows=6;box.setAttribute('aria-label',titles().order);
+    status.replaceChildren(box);box.select();
+   }
+  }else if(e.submitter?.id==='share'&&navigator.share){
+   try{await navigator.share({text:message})}catch(err){if(err.name!=='AbortError')status.textContent=t('Copiez la commande pour la partager.','نسخي الطلب باش تشاركيه.')}
+  }else window.open(waLink(message),'_blank','noopener,noreferrer');
+ };
 }
 function packCard(){
  return `<article class="pack">
@@ -111,7 +191,7 @@ function packCard(){
    <strong>${amount(price(pack))}</strong>
    <span class="pack-delivery">${delivery()}<br>${payment()}</span>
    <button class="button cream" data-add="Pack">${t('Ajouter le pack au panier','زيدي الباك للسلة')}</button>
-   ${orderLink(pack)}
+   ${orderButton(pack)}
   </div>
  </article>`;
 }
@@ -136,7 +216,7 @@ function render(){
  heading('.intro h2',t('Nos huiles <em>signature</em>','زيوتنا المميّزة'));
  heading('#filters',[t('Toutes les huiles','كل الزيوت'),t('Peau','البشرة'),t('Cheveux','الشعر')].map((v,i)=>'<button data-filter="'+i+'" aria-pressed="'+(i===0)+'">'+v+'</button>').join(''));
  one('#filters').ariaLabel=t('Choisir votre rituel','اختاري نوع العناية');
- heading('.catalog',packCard()+oils.map(p=>'<article class="item" data-oil="'+p.key+'">'+link(p)+'<div class="visual"><img src="assets/'+p.key+'.webp" loading="lazy" alt=""><img class="alternate" src="assets/hero-'+p.key+'.webp" loading="lazy" alt=""><span class="discover-more">'+t("Découvrir","اكتشفي الزيت")+'</span></div><h3>'+t(...p.name)+'</h3><p class="oil-summary">'+t(...p.summary)+'</p><small>'+meta(p)+'</small></a><button class="add" aria-label="'+t('Ajouter au panier','زيدي للسلة')+' · '+t(...p.name)+'" data-add="'+p.key+'">'+icon('plus')+'</button>'+orderLink(p)+'</article>').join(''));
+ heading('.catalog',packCard()+oils.map(p=>'<article class="item" data-oil="'+p.key+'">'+link(p)+'<div class="visual"><img src="assets/'+p.key+'.webp" loading="lazy" alt=""><img class="alternate" src="assets/hero-'+p.key+'.webp" loading="lazy" alt=""><span class="discover-more">'+t("Découvrir","اكتشفي الزيت")+'</span></div><h3>'+t(...p.name)+'</h3><p class="oil-summary">'+t(...p.summary)+'</p><small>'+meta(p)+'</small></a><button class="add" aria-label="'+t('Ajouter au panier','زيدي للسلة')+' · '+t(...p.name)+'" data-add="'+p.key+'">'+icon('plus')+'</button>'+orderButton(p)+'</article>').join(''));
  heading('.prose .eyebrow',t('La Maison · Notre histoire','زيوت بلادي · قصّتنا'));
  heading('.prose h2',t('Une goutte du Maroc, <em>un instant à soi.</em>','قطرة من بلادي<br>ولحظة ليا'));
  heading('.prose p',t('Au Maroc, les gestes de soin passent souvent de mère en fille. Une huile choisie pour la peau, un moment consacré aux cheveux… C’est dans ces habitudes familières que Zoyot Bladi puise son inspiration.<br><br>Notre collection réunit quatre flacons. La rose pour la peau, l’azir et notre mélange pour les cheveux, et l’amande qui relie les deux rituels.','فالمغرب، بزاف ديال عادات العناية كيتنقلو من الأم لبنتها. من اختيار الزيت للبشرة حتى للوقت اللي كنخصّصوه لشعرنا، من هاد اللحظات خذات زيوت بلادي الإلهام ديالها.<br><br>جمعنا أربع قنينات فمجموعة وحدة. الورد للبشرة، أزير والخلطة للشعر، واللوز اللي كيجمع بين الروتينين.'));
@@ -153,7 +233,7 @@ function render(){
  const faqs=[
  [t('Quelle huile choisir ?','كيفاش نختار الزيت ديالي؟'),t('Pour la peau, découvrez la rose ou l’amande. Pour les cheveux, choisissez entre le romarin, l’amande et notre mélange capillaire.','للبشرة عندك الورد واللوز. للشعر عندك إكليل الجبل واللوز وخلطة الزيوت الطبيعية.')],
  [t('Quel est le format des flacons ?','شحال كتساع كل قنينة؟'),t('Les quatre huiles sont proposées en flacon de verre transparent de 50 ml avec une pipette compte-gouttes.','كل قنينة فيها 50 مل، بزجاج شفاف وقطّارة.')],
- [t('Comment préparer ma commande ?','كيفاش نوجد الطلب ديالي؟'),t('Ajoutez les huiles à votre panier, ajustez les quantités et préparez votre message. ','زيدي الزيوت للسلة، اختاري الكمية ووجّدي الرسالة. ')+messageHelp()],
+ [t('Comment passer commande ?','كيفاش نطلب؟'),t('Choisissez « Commander maintenant » ou passez par le panier. Renseignez votre nom, votre numéro, votre ville et votre adresse. Vérifiez la commande dans WhatsApp, puis appuyez sur « Envoyer » pour nous la transmettre.','اختاري «طلبي دابا» أو دوزي من السلة. عمّري سميتك ورقم الهاتف والمدينة والعنوان. راجعي الطلب فواتساب وضغطي على «إرسال» باش يوصلنا.')],
  ...serviceQuestions()
  ];
  heading('#answers',faqs.map(([q,a,id])=>'<details'+(id?' id="'+id+'"':'')+'><summary>'+q+icon('plus')+'</summary><p>'+a+'</p></details>').join(''));
@@ -170,7 +250,7 @@ function slide(index){
  all('[data-slide]').forEach((b,i)=>b.setAttribute('aria-current',i===current?'true':'false'));
  heading('.spot span',t(...p.name));one('#heroProduct').dataset.product=p.key;document.dispatchEvent(new Event('zb-slide'));
 }
-function titles(){return{menu:'Menu',search:t('Recherche','البحث'),bag:t('Mon panier','سلّتي'),privacy:t('Confidentialité','الخصوصية'),order:t('Ma demande','رسالة الطلب')}}
+function titles(){return{menu:'Menu',search:t('Recherche','البحث'),bag:t('Mon panier','سلّتي'),privacy:t('Confidentialité','الخصوصية'),order:t('Finaliser ma commande','كمّلي الطلب')}}
 function updateCount(){
  let n=Object.values(basket).reduce((a,b)=>a+b,0);
  one('#count').textContent=n;one('.basket').ariaLabel=titles().bag+' · '+n;
@@ -179,40 +259,28 @@ function updateCount(){
 function quantities(q,key){
  return '<div class="qty" dir="ltr"><button aria-label="'+t('Diminuer','نقصي')+'" data-adjust="-1" data-key="'+key+'" '+(q===1?'disabled':'')+'>'+icon('minus')+'</button><span aria-live="polite">'+q+'</span><button aria-label="'+t('Augmenter','زيدي')+'" data-adjust="1" data-key="'+key+'" '+(q>=99?'disabled':'')+'>'+icon('plus')+'</button></div>'
 }
-function draw(k){
+function draw(k,single=null,initialQuantity=1){
+ const items=k==='order'?(single?[[single,initialQuantity]]:products.filter(p=>basket[p.key]).map(p=>[p,basket[p.key]])):null;
+ if(items&&!items.length)return draw('bag');
  view=k;const p=products.find(o=>o.key===k);
  one('#panelTitle').textContent=p?t(...p.name):titles()[k];
  let result='';
  if(p){
- quantity=1;
- result='<div class="detailBox"><img class="detail" src="assets/'+(p.image||p.key)+'.webp" alt="'+t(...p.name)+'"></div><div class="label">'+meta(p)+'</div><div class="delivery">'+icon('flower')+'<div>'+delivery()+'<br>'+payment()+'</div></div>'+(p===pack?'<b>'+savings()+'</b>':'')+'<p class="product-description">'+t(...p.desc)+'</p><span class="minor">'+(p===pack?t('4 flacons en verre avec pipette','4 قنينات زجاجية مع قطّارة لكل وحدة'):t('Flacon en verre avec pipette','قنينة زجاجية مع قطّارة'))+'</span>'+productGuide(p)+'<div class="buy">'+quantities(1,'product')+'<button class="button outline" data-source="detail" data-add="'+k+'">'+t('Ajouter au panier','زيدي للسلة')+'</button>'+orderLink(p,true)+'</div>'
+ quantity=initialQuantity;
+ result='<div class="detailBox"><img class="detail" src="assets/'+(p.image||p.key)+'.webp" alt="'+t(...p.name)+'"></div><div class="label">'+meta(p)+'</div><div class="delivery">'+icon('flower')+'<div>'+delivery()+'<br>'+payment()+'</div></div>'+(p===pack?'<b>'+savings()+'</b>':'')+'<p class="product-description">'+t(...p.desc)+'</p><span class="minor">'+(p===pack?t('4 flacons en verre avec pipette','4 قنينات زجاجية مع قطّارة لكل وحدة'):t('Flacon en verre avec pipette','قنينة زجاجية مع قطّارة'))+'</span>'+productGuide(p)+'<div class="buy">'+quantities(quantity,'product')+'<button class="button outline" data-source="detail" data-add="'+k+'">'+t('Ajouter au panier','زيدي للسلة')+'</button>'+orderButton(p,true)+'</div>'
  }else if(k==='menu')result='<nav class="links">'+one('footer .links').innerHTML+'</nav>';
  else if(k==='search')result='<input id="searchInput" type="search" aria-label="'+titles().search+'" placeholder="'+t('Rose, romarin, cheveux…','الورد، أزير، الشعر…')+'"><div id="matches"></div>';
- else if(k==='privacy')result='<p>'+t('Votre langue et votre panier sont enregistrés dans ce navigateur. Vous pouvez retirer chaque article du panier ou effacer les données du site dans votre navigateur.','اختيار اللغة والسلة كيتحفظو فهاد المتصفح. تقدري تحيدي كل منتج من السلة أو تمسحي بيانات الموقع فالمتصفح ديالك.')+'</p><p>'+t('Le site ne demande ni adresse ni paiement. Les informations que vous décidez d’envoyer par messagerie sont traitées selon les règles du service choisi.','الموقع ما كيطلب لا عنوان لا أداء. المعلومات اللي كتختاري تصيفطي عبر تطبيقات التواصل كتخضع لشروط التطبيق اللي اخترتي.')+'</p>';
+ else if(k==='privacy')result='<p>'+t('Votre langue et votre panier sont enregistrés dans ce navigateur. Vous pouvez retirer chaque article du panier ou effacer les données du site dans votre navigateur.','اختيار اللغة والسلة كيتحفظو فهاد المتصفح. تقدري تحيدي كل منتج من السلة أو تمسحي بيانات الموقع فالمتصفح ديالك.')+'</p><p>'+t('Vos coordonnées de livraison ne sont pas enregistrées par le site. En continuant sur WhatsApp, vous ouvrez un message contenant ces informations et le détail de votre commande. Appuyez sur « Envoyer » pour le transmettre à Zoyot Bladi. Le paiement se fait à la livraison.','الموقع ما كيخزّنش معلومات التوصيل ديالك. ملي كتكمّلي فواتساب، كيتحلّ مساج فيه هاد المعلومات وتفاصيل الطلب. ضغطي على «إرسال» باش يوصل لزيوت بلادي. الدفع عند الاستلام.')+'</p>';
  else if(k==='bag'){
  let list=products.filter(p=>basket[p.key]);
- result=list.length?list.map(p=>'<div class="row">'+img(p)+'<div>'+link(p)+'<b>'+t(...p.name)+'</b></a><small class="minor">'+meta(p)+'</small><br>'+quantities(basket[p.key],p.key)+'</div><button class="remove" aria-label="'+t('Retirer','حيدي')+' '+t(...p.name)+'" data-remove="'+p.key+'">'+icon('close')+'</button></div>').join('')+'<p class="delivery">'+delivery()+'<span>'+amount(0)+'</span></p><p class="sum">'+totalLabel()+'<b>'+amount(orderTotal())+'</b></p>'+serviceSummary()+'<button class="button" data-open="order">'+t('Préparer ma demande','وجّدي رسالة الطلب')+'</button>':'<p>'+t('Votre panier est vide.','السلّة ديالك خاوية.')+'</p>';
+ result=list.length?list.map(p=>'<div class="row">'+img(p)+'<div>'+link(p)+'<b>'+t(...p.name)+'</b></a><small class="minor">'+meta(p)+'</small><br>'+quantities(basket[p.key],p.key)+'</div><button class="remove" aria-label="'+t('Retirer','حيدي')+' '+t(...p.name)+'" data-remove="'+p.key+'">'+icon('close')+'</button></div>').join('')+'<p class="delivery">'+delivery()+'<span>'+amount(0)+'</span></p><p class="sum">'+totalLabel()+'<b>'+amount(orderTotal())+'</b></p>'+serviceSummary()+'<button class="button" data-open="order">'+t('Passer commande','كمّلي الطلب')+'</button>':'<p>'+t('Votre panier est vide.','السلّة ديالك خاوية.')+'</p>';
  result+='<a class="textlink" href="#collection">'+t('Voir la collection','شوفي المجموعة')+'</a>'
- }else if(k==='order'){
- result='<p>'+messageHelp()+'</p><textarea id="note" aria-label="'+titles().order+'" rows="7"></textarea><a class="button" id="wa" target="_blank" rel="noopener noreferrer">'+t('Ouvrir WhatsApp','فتحي واتساب')+'</a><button class="button outline" id="copy">'+t('Copier le message','نسخي الرسالة')+'</button><div role="status" id="result"></div>';
- if(settings.instagram)result+='<a class="button outline" href="https://ig.me/m/'+settings.instagram+'" target="_blank" rel="noopener">Instagram</a>';
- if(navigator.share)result+='<button class="button outline" id="share">'+t('Partager la demande','شاركي الطلب')+'</button>';
- result+='<button class="textlink" data-open="bag">'+t('Modifier le panier','بدّلي السلة')+'</button>'
- }
+ }else if(k==='order')result=checkoutMarkup(items);
  inside.innerHTML=result;panel.scrollTop=0;document.dispatchEvent(new CustomEvent('zb-panel',{detail:k}));
  if(!panel.open)panel.showModal();
  if(k==='search'){one('#searchInput').focus();matches('');one('#searchInput').oninput=e=>matches(e.target.value)}
  else one('#close').focus({preventScroll:true});
- if(k==='order'){
- const note=one('#note');
- note.value=orderMessage(products.filter(p=>basket[p.key]).map(p=>[p,basket[p.key]]));
- const wa=one('#wa');
- note.oninput=()=>wa.href=waLink(note.value);
- note.oninput();
- one('#copy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(note.value);ok=true}catch{note.select();try{ok=document.execCommand('copy')}catch{}}
- one('#result').textContent=ok?t('Message copié. Collez-le dans votre conversation.','تنسخات الرسالة. لصقيها فالمحادثة.'):t('Sélectionnez le texte et copiez-le.','اختاري النص ونسخيه.')};
- if(one('#share'))one('#share').onclick=async()=>{try{await navigator.share({text:note.value})}catch(e){if(e.name!=='AbortError')one('#result').textContent=t('Copiez le message pour le partager.','نسخي الرسالة باش تشاركيها.')}};
- }
+ if(k==='order')bindCheckout(items,single);
 }
 function matches(value){
  const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064B-\u065F'’]/g,'');
@@ -324,6 +392,10 @@ document.addEventListener('click',event=>{
  if(el.hash==='#retours'||el.hash==='#livraison')one(el.hash).open=true;
  let d=el.dataset;
  if(d.lang){arabic=d.lang==='ar';save('ar',arabic);render()}
+ else if(d.order){
+  const product=products.find(p=>p.key===d.order);
+  if(product)draw('order',product,d.source==='detail'&&view===product.key?quantity:1);
+ }
  else if(d.open)draw(d.open);
  else if(d.product){event.preventDefault();draw(d.product)}
  else if(d.slide!==undefined)slide(Number(d.slide));
@@ -331,7 +403,7 @@ document.addEventListener('click',event=>{
  else if(d.remove){delete basket[d.remove];updateCount();draw('bag')}
  else if(d.adjust){
  const q=el.parentElement;let v=Math.max(1,Math.min(99,(d.key==='product'?quantity:basket[d.key])+Number(d.adjust)));
- if(d.key==='product'){quantity=v;one('#direct-order').href=directOrder(products.find(p=>p.key===view),v)}
+ if(d.key==='product')quantity=v;
  else{basket[d.key]=v;updateCount();const total=one('.sum b');if(total)total.textContent=amount(orderTotal())}
  q.querySelector('span').textContent=v;q.firstElementChild.disabled=v<=1;q.lastElementChild.disabled=v>=99
  }else if(el.id==='close'||el.matches('a[href^="#"]'))panel.close()

@@ -336,3 +336,35 @@ header .links{gap:clamp(13px,1.55vw,34px);white-space:nowrap}
 .steps li::marker{color:#89552b}
 footer .links{row-gap:16px}
 #livraison,#retours{scroll-margin-top:14px}
+
+/* Delivery details and WhatsApp checkout */
+.order-summary{padding:18px 20px;background:#f5e8d8;border:1px solid #dbbd994f}
+.order-head,.order-total,.order-summary li{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.order-head h3{font-size:1.8rem}
+#edit-order{padding:7px 0;text-decoration:underline;text-underline-offset:4px;font-size:.875rem}
+.order-summary ul{margin:12px 0;padding:0;list-style:none}
+.order-summary li{font-size:.94rem;margin-top:10px}
+.order-summary li img{width:38px;height:46px;object-fit:cover}
+.order-summary li span{flex:1}
+.order-summary li small{display:block;color:#795041}
+.order-total{padding:10px 0 6px;border-top:var(--line);font-size:1rem}
+.order-total strong{font:normal 1.65rem/1.3 var(--serif);white-space:nowrap}
+.order-terms{display:flex;gap:10px;align-items:center;font-size:.84rem;color:#70422e}
+.order-terms .ic{width:23px;color:#895733}
+#order-form{margin-top:20px}
+.order-field{margin-top:14px}
+.order-field label{display:block;font-size:.9rem;margin-bottom:5px}
+#order-form :is(input,textarea){display:block;width:100%;border:1px solid #470d1a50;border-radius:0;background:#fffdf9;padding:10px 12px;min-height:46px;line-height:1.5;font-size:1rem;resize:vertical;scroll-margin-block:104px 32px}
+#order-form :is(input,textarea):focus{outline:1px solid #98663e;outline-offset:0}
+#order-form :is(input,textarea):user-invalid{border-color:#9c1f35}
+#order-form #wa{gap:9px;padding-inline:12px}
+#inside .order-hint{font-size:.855rem;text-align:center;color:#70422e;margin:10px 0 18px;text-wrap:pretty}
+.order-help summary{padding:14px 0;font:inherit;font-size:.9rem}
+#inside .order-help .button{margin:0 0 12px;min-height:44px;padding:12px}
+.order-help #result:not(:empty){padding-bottom:14px}
+@media(max-width:480px){
+ .order-summary{padding:14px}
+ .order-head h3{font-size:1.55rem}
+ .order-summary li{gap:9px}
+ .order-terms{font-size:.81rem}
+}
