@@ -122,7 +122,8 @@ function checkoutMarkup(items){
   <div class="order-field"><label for="buyer-address">${address}</label>
    <textarea id="buyer-address" autocomplete="street-address" rows="2" maxlength="250" dir="auto" placeholder="${t('N°, rue, quartier, appartement…','رقم الدار، الزنقة، الحي، الشقة…')}" required></textarea></div>
   <button class="button" id="wa" type="submit">${icon('whatsapp')}${t('Continuer sur WhatsApp','كمّلي فواتساب')}</button>
-  <p class="order-hint">${t('Vérifiez vos coordonnées et votre commande dans WhatsApp, puis appuyez sur « Envoyer ».','راجعي الطلب والمعلومات ديالك فواتساب، وضغطي على «إرسال» باش يوصلنا الطلب.')}</p>
+  <div id="order-status" role="status" aria-live="polite"></div>
+  <p class="order-hint" id="order-hint">${t('Vérifiez vos coordonnées et votre commande dans WhatsApp, puis appuyez sur « Envoyer ».','راجعي الطلب والمعلومات ديالك فواتساب، وضغطي على «إرسال» باش يوصلنا الطلب.')}</p>
   <details class="order-help"><summary>${t('Autres options','خيارات أخرى')}${icon('plus')}</summary>
    <button type="submit" class="button outline" id="copy">${t('Copier la commande','نسخي الطلب')}</button>
    ${settings.instagram?'<a class="button outline" href="https://ig.me/m/'+settings.instagram+'" '+external+'>Instagram</a>':''}
@@ -141,8 +142,62 @@ panel.addEventListener('close',()=>{
  orderDraft=[];
  if(view==='order')inside.replaceChildren();
 });
+// Read capability without sending the contents of the form.
+async function setupOrderMode(form,button,hint){
+ button.disabled=true;
+ try{
+  const response=await fetch('/api/orders',{cache:'no-store',signal:AbortSignal.timeout(4500)});
+  if(response.ok&&(await response.json()).automatic===true&&form.isConnected){
+   button.dataset.automatic='true';
+   button.textContent=t('Confirmer la commande','أكّدي الطلب');
+   hint.textContent=t('En confirmant, vous transmettez votre commande et vos coordonnées à Zoyot Bladi via WhatsApp. Vous restez sur cette page.','ملي كتأكدي، الموقع كيصيفط الطلب ومعلومات التوصيل لزيوت بلادي عبر واتساب بلا ما تخرجي من هاد الصفحة.');
+  }
+ }catch{/* Keep the explicit manual option if the service is unavailable. */}
+ finally{button.disabled=false}
+}
+async function confirmOrder(form,button,items,single,details){
+ const note=one('#order-status');
+ const reference='ZB-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
+ const body={reference,details,items:items.map(([p,quantity])=>({key:p.key,quantity})),
+  total:items.reduce((sum,[p,n])=>sum+price(p)*n,0)};
+ const controls=[...inside.querySelectorAll('input,textarea,button')];
+ controls.forEach(el=>el.disabled=true);
+ form.setAttribute('aria-busy','true');
+ note.textContent=t('Envoi de votre commande…','كنصيفطو الطلب ديالك…');
+ let accepted=false,uncertain=true;
+ try{
+  const response=await fetch('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
+  const data=await response.json();
+  accepted=response.status===202&&data.accepted===true&&data.reference===reference;
+  uncertain=!['rejected','invalid','unavailable','busy','format','size','origin'].includes(data.error);
+ }catch{/* A timeout does not prove the order failed. Never retry automatically. */}
+ if(!form.isConnected)return;
+ form.removeAttribute('aria-busy');
+ if(accepted){
+  orderDraft=[];
+  if(!single){basket={};updateCount()}
+  one('#edit-order').remove();
+  form.innerHTML='<div class="order-confirmation" tabindex="-1" role="status">'+icon('flower')+
+   '<h3>'+t('Commande transmise','تصيفط الطلب')+'</h3><bdi dir="ltr">'+reference+'</bdi><p>'+
+   t('Gardez cette référence pour le suivi de votre commande.','احتافظي بهاد الرقم باش تتبّعي الطلب ديالك.')+'</p></div>';
+  form.firstElementChild.focus();
+  return;
+ }
+ controls.forEach(el=>el.disabled=false);
+ button.dataset.automatic='false';
+ button.textContent=t('Continuer sur WhatsApp','كمّلي فواتساب');
+ one('#order-hint').textContent=t('Dans WhatsApp, appuyez sur « Envoyer » pour transmettre votre message.','فواتساب ضغطي على «إرسال» باش يوصلنا المساج.');
+ if(uncertain){
+  form.dataset.check=reference;
+  button.textContent=t('Vérifier sur WhatsApp','تأكدي فواتساب');
+  note.textContent=t('Envoi non confirmé. Vérifiez cette référence avant de recommander. ','ما تأكّدش الإرسال. تأكدي من هاد الرقم قبل ما تعاودي الطلب. ')+reference;
+ }else note.textContent=t('Commande non envoyée. Vous pouvez l’envoyer manuellement sur WhatsApp.','ما تصيفطش الطلب. تقدري تصيفطيه يدوياً فواتساب.');
+}
 function bindCheckout(items,single){
  const form=one('#order-form');
+ const button=one('#wa');
+ setupOrderMode(form,button,one('#order-hint'));
  const fields=['name','phone','city','address'].map(id=>one('#buyer-'+id));
  const labels=fieldLabels();
  const values=()=>fields.map(field=>field.value.trim().replace(/\s+/g,' '));
@@ -157,6 +212,11 @@ function bindCheckout(items,single){
  };
  form.onsubmit=async e=>{
   e.preventDefault();
+  if(button.disabled)return;
+  if(form.dataset.check&&(!e.submitter||e.submitter===button)){
+   window.open(waLink(t('Bonjour, avez-vous reçu la commande ','سلام، واش توصّلتو بالطلب ')+form.dataset.check+' ?'),'_blank','noopener,noreferrer');
+   return;
+  }
   const details=values();
   fields.forEach((field,i)=>{
    let error='';
@@ -178,6 +238,8 @@ function bindCheckout(items,single){
    }
   }else if(e.submitter?.id==='share'&&navigator.share){
    try{await navigator.share({text:message})}catch(err){if(err.name!=='AbortError')status.textContent=t('Copiez la commande pour la partager.','نسخي الطلب باش تشاركيه.')}
+  }else if(button.dataset.automatic==='true'){
+   await confirmOrder(form,button,items,single,details);
   }else window.open(waLink(message),'_blank','noopener,noreferrer');
  };
 }
@@ -233,7 +295,7 @@ function render(){
  const faqs=[
  [t('Quelle huile choisir ?','كيفاش نختار الزيت ديالي؟'),t('Pour la peau, découvrez la rose ou l’amande. Pour les cheveux, choisissez entre le romarin, l’amande et notre mélange capillaire.','للبشرة عندك الورد واللوز. للشعر عندك إكليل الجبل واللوز وخلطة الزيوت الطبيعية.')],
  [t('Quel est le format des flacons ?','شحال كتساع كل قنينة؟'),t('Les quatre huiles sont proposées en flacon de verre transparent de 50 ml avec une pipette compte-gouttes.','كل قنينة فيها 50 مل، بزجاج شفاف وقطّارة.')],
- [t('Comment passer commande ?','كيفاش نطلب؟'),t('Choisissez « Commander maintenant » ou passez par le panier. Renseignez votre nom, votre numéro, votre ville et votre adresse. Vérifiez la commande dans WhatsApp, puis appuyez sur « Envoyer » pour nous la transmettre.','اختاري «طلبي دابا» أو دوزي من السلة. عمّري سميتك ورقم الهاتف والمدينة والعنوان. راجعي الطلب فواتساب وضغطي على «إرسال» باش يوصلنا.')],
+ [t('Comment passer commande ?','كيفاش نطلب؟'),t('Choisissez « Commander maintenant » ou passez par le panier. Remplissez vos coordonnées, puis suivez les indications du bouton. Si WhatsApp s’ouvre, appuyez sur « Envoyer » pour terminer.','اختاري «طلبي دابا» أو دوزي من السلة. عمّري معلومات التوصيل وتبعي التعليمات. إلا تحلّ واتساب، ضغطي على «إرسال» باش يوصلنا الطلب.')],
  ...serviceQuestions()
  ];
  heading('#answers',faqs.map(([q,a,id])=>'<details'+(id?' id="'+id+'"':'')+'><summary>'+q+icon('plus')+'</summary><p>'+a+'</p></details>').join(''));
@@ -270,7 +332,7 @@ function draw(k,single=null,initialQuantity=1){
  result='<div class="detailBox"><img class="detail" src="assets/'+(p.image||p.key)+'.webp" alt="'+t(...p.name)+'"></div><div class="label">'+meta(p)+'</div><div class="delivery">'+icon('flower')+'<div>'+delivery()+'<br>'+payment()+'</div></div>'+(p===pack?'<b>'+savings()+'</b>':'')+'<p class="product-description">'+t(...p.desc)+'</p><span class="minor">'+(p===pack?t('4 flacons en verre avec pipette','4 قنينات زجاجية مع قطّارة لكل وحدة'):t('Flacon en verre avec pipette','قنينة زجاجية مع قطّارة'))+'</span>'+productGuide(p)+'<div class="buy">'+quantities(quantity,'product')+'<button class="button outline" data-source="detail" data-add="'+k+'">'+t('Ajouter au panier','زيدي للسلة')+'</button>'+orderButton(p,true)+'</div>'
  }else if(k==='menu')result='<nav class="links">'+one('footer .links').innerHTML+'</nav>';
  else if(k==='search')result='<input id="searchInput" type="search" aria-label="'+titles().search+'" placeholder="'+t('Rose, romarin, cheveux…','الورد، أزير، الشعر…')+'"><div id="matches"></div>';
- else if(k==='privacy')result='<p>'+t('Votre langue et votre panier sont enregistrés dans ce navigateur. Vous pouvez retirer chaque article du panier ou effacer les données du site dans votre navigateur.','اختيار اللغة والسلة كيتحفظو فهاد المتصفح. تقدري تحيدي كل منتج من السلة أو تمسحي بيانات الموقع فالمتصفح ديالك.')+'</p><p>'+t('Vos coordonnées de livraison ne sont pas enregistrées par le site. En continuant sur WhatsApp, vous ouvrez un message contenant ces informations et le détail de votre commande. Appuyez sur « Envoyer » pour le transmettre à Zoyot Bladi. Le paiement se fait à la livraison.','الموقع ما كيخزّنش معلومات التوصيل ديالك. ملي كتكمّلي فواتساب، كيتحلّ مساج فيه هاد المعلومات وتفاصيل الطلب. ضغطي على «إرسال» باش يوصل لزيوت بلادي. الدفع عند الاستلام.')+'</p>';
+ else if(k==='privacy')result='<p>'+t('Votre langue et votre panier sont enregistrés dans ce navigateur. Vous pouvez retirer chaque article du panier ou effacer les données du site dans votre navigateur.','اختيار اللغة والسلة كيتحفظو فهاد المتصفح. تقدري تحيدي كل منتج من السلة أو تمسحي بيانات الموقع فالمتصفح ديالك.')+'</p><p>'+t('Votre nom, téléphone, ville, adresse et les articles choisis servent à traiter la commande. En mode automatique, le site les transmet à Zoyot Bladi via WhatsApp lors de la confirmation. En mode manuel, vous envoyez le message dans WhatsApp. Ces coordonnées ne sont pas enregistrées dans le panier.','السميّة، الهاتف، المدينة، العنوان والمنتجات كنستعملوهم لمعالجة الطلب. فالإرسال التلقائي، الموقع كيصيفط هاد المعلومات لزيوت بلادي عبر واتساب ملي كتأكدي الطلب. فالإرسال اليدوي، نتي اللي كتصيفطي المساج فواتساب. معلومات التوصيل ما كتتسجّلش فالسلة.')+'</p>';
  else if(k==='bag'){
  let list=products.filter(p=>basket[p.key]);
  result=list.length?list.map(p=>'<div class="row">'+img(p)+'<div>'+link(p)+'<b>'+t(...p.name)+'</b></a><small class="minor">'+meta(p)+'</small><br>'+quantities(basket[p.key],p.key)+'</div><button class="remove" aria-label="'+t('Retirer','حيدي')+' '+t(...p.name)+'" data-remove="'+p.key+'">'+icon('close')+'</button></div>').join('')+'<p class="delivery">'+delivery()+'<span>'+amount(0)+'</span></p><p class="sum">'+totalLabel()+'<b>'+amount(orderTotal())+'</b></p>'+serviceSummary()+'<button class="button" data-open="order">'+t('Passer commande','كمّلي الطلب')+'</button>':'<p>'+t('Votre panier est vide.','السلّة ديالك خاوية.')+'</p>';

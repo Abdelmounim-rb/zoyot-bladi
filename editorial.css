@@ -368,3 +368,9 @@ footer .links{row-gap:16px}
  .order-summary li{gap:9px}
  .order-terms{font-size:.81rem}
 }
+#order-form button:disabled{opacity:.62;cursor:progress}
+#order-status:not(:empty){padding:12px;margin-top:12px;background:#f5e8d8;color:var(--ink);font-size:.94rem}
+.order-confirmation{text-align:center;padding:22px 10px}
+.order-confirmation .ic{margin:0 auto 14px;color:#996534}
+.order-confirmation h3{font-size:2rem;margin-bottom:14px}
+.order-confirmation bdi{color:#78411f;letter-spacing:.08em}
