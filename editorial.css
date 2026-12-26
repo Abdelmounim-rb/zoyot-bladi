@@ -142,7 +142,7 @@ dialog[open]::backdrop{animation:veil .4s both}
 [dir=rtl] .shipping-banner{font-size:.875rem}
 
 /* Keep prices aligned when a product summary wraps. */
-.item>a{display:flex;flex-direction:column;height:100%}
+.item>a[data-product]{display:flex;flex-direction:column;flex:1}
 .item .visual{flex:none;width:100%}
 .oil-summary{margin:5px auto 10px;max-width:28ch;color:#71483f;font-size:.9375rem;line-height:1.5;text-wrap:balance}
 .item small{margin-top:auto;color:var(--wine)}
@@ -228,3 +228,105 @@ footer .links{flex-wrap:wrap}
  .base{padding-right:0}
  footer{padding-bottom:calc(var(--social-upper) + var(--social-size) + 12px)}
 }
+
+/* Shopping and product details */
+header .links{gap:clamp(13px,1.55vw,34px);white-space:nowrap}
+@media(max-width:1150px){
+ header>.links,.tools .wide{display:none}
+ .smallnav{display:flex}
+}
+.item:not([hidden]){display:flex;flex-direction:column;min-width:0}
+.item>.quick-order,.pack .quick-order,.ask,.express,#review-form button{display:flex;justify-content:center;align-items:center;gap:8px}
+.item>.quick-order,.pack .quick-order,.ask{height:auto;flex-direction:row;margin:12px auto 0;min-height:44px;line-height:1.35;font-size:.875rem}
+.item>.quick-order{width:100%;border:var(--line);padding:9px 5px;transition:background .3s,color .3s}
+.item>.quick-order:is(:hover,:focus-visible){background:var(--wine);color:var(--cream)}
+.pack .quick-order{width:fit-content;color:var(--cream);margin-top:6px}
+.quick-order .ic,.ask .ic{width:18px;height:18px}
+.ask{width:fit-content;margin:8px 0 0;color:var(--ink)}
+.legal-source,.ask,.pack .quick-order:hover{text-decoration:underline;text-underline-offset:4px}
+.guide{margin-top:18px}
+.guide summary{font-size:1.37rem;padding-block:16px}
+#inside .guide p{font-size:.935rem;margin:0;padding:0 0 16px}
+#inside .service-note{font-size:.9rem;margin:12px 0 0;color:#71483f}
+#inside .buy{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding-top:14px;margin-top:6px}
+#inside .buy .qty,#inside .buy button.button,#inside .buy .express{margin:0;min-height:48px}
+#inside .buy .button{padding:10px 8px;line-height:1.4}
+#inside .buy .qty{height:100%}
+#inside .buy .express{grid-column:1/-1}
+#inside .buy .ic,#review-form .button .ic{width:21px;height:21px}
+@media(max-width:480px){
+ .item>.quick-order{font-size:.8rem;gap:4px}
+ .item>.quick-order .ic{width:16px;height:16px}
+ [dir=rtl] .item>.quick-order{font-size:.92rem}
+ #inside .buy button.button{font-size:.8rem;letter-spacing:.03em}
+ [dir=rtl] #inside .buy button.button{font-size:.94rem;letter-spacing:0}
+}
+@media(max-height:540px){#inside .buy{position:static}}
+
+/* Ritual pairings */
+#rituels,#pourquoi,#avis{padding:clamp(60px,6.3vw,116px) var(--g)}
+#rituels{border-top:var(--line)}
+.rituals-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,72px);max-width:1240px;margin:auto}
+.rituals-grid article{text-align:center;display:flex;flex-direction:column;align-items:center}
+.ritual-photo{width:100%;aspect-ratio:1.06;overflow:hidden;background:#f5e8d8}
+.ritual-photo img{width:100%;height:100%;object-fit:cover;object-position:50% 72%}
+.rituals-grid h3{font-size:clamp(2.3rem,3.25vw,3.8rem);margin-top:28px}
+.rituals-grid p,.review-copy p{max-width:46ch;margin:16px auto 20px;color:#674037;text-wrap:pretty;line-height:1.75}
+.ritual-links{margin-top:auto;width:100%;border-block:var(--line)}
+.ritual-links a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:13px 2px;text-align:start}
+.ritual-links a+a{border-top:var(--line)}
+.ritual-links .ic{width:18px;height:18px;color:#8c5c37;transition:transform .4s var(--ease)}
+.ritual-links a:is(:hover,:focus-visible) .ic{transform:rotate(90deg)}
+#pourquoi{text-align:center;background:var(--wine);color:var(--cream)}
+#why-title,#reviews-title{font-size:clamp(2.65rem,4.5vw,5.6rem)}
+#why-title em{color:var(--gold)}
+.reasons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:clamp(36px,4.4vw,78px) auto 0;max-width:1400px}
+.reasons>div{padding:0 3vw}
+.reasons>div+div{border-inline-start:1px solid #dfb88c55}
+.reasons .ic{width:42px;height:42px;color:var(--gold);margin:0 auto 20px;stroke-width:1.25}
+.reasons h3{font-size:clamp(1.85rem,2.4vw,3rem)}
+.reasons p{max-width:34ch;margin:14px auto 0;color:#f0d5b9;font-size:.94rem;line-height:1.75;text-wrap:balance}
+
+/* Reviews are shared privately with the shop. */
+#avis{display:grid;grid-template-columns:.9fr 1.1fr;align-items:center;gap:6vw;padding-inline:8.25vw;background:#f5e8d8}
+.review-copy .eyebrow{margin-bottom:20px}
+.review-copy p{margin-inline:0}
+#review-form{min-width:0}
+#review-form :is(label,legend){font-size:.95rem}
+#review-form :is(select,textarea){display:block;width:100%;background:var(--paper);border:var(--line);color:inherit;font:inherit;padding:11px 13px;border-radius:0;margin-top:6px;resize:vertical}
+#review-form fieldset{border:0;padding:0;margin:20px 0 12px;min-width:0}
+.rating{display:flex;width:fit-content;margin-inline-end:auto;color:#905620}
+[dir=rtl] .rating{margin:0 0 0 auto}
+.rating label{display:grid;place-items:center;width:44px;height:44px;position:relative;cursor:pointer}
+.rating input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.rating .ic{width:29px;height:29px;stroke-width:1.25;pointer-events:none;transition:fill .18s}
+.rating label:has(input:focus-visible){outline:2px solid var(--wine)}
+.rating label:has(input:checked) .ic,.rating label:has(~ label input:checked) .ic{fill:currentColor}
+@media(hover:hover) and (pointer:fine){
+ .rating:has(label:hover) label .ic{fill:none}
+ .rating:has(label:hover) label:is(:hover,:has(~ label:hover)) .ic{fill:currentColor}
+}
+.permission{display:flex;align-items:flex-start;gap:10px;margin:16px 0 20px;cursor:pointer}
+.permission input{width:18px;height:18px;flex:none;margin-top:3px;appearance:auto;accent-color:var(--wine)}
+#review-form .button{width:100%;padding-inline:12px}
+@media(max-width:880px){
+ #avis{grid-template-columns:1fr;gap:12px;padding-inline:var(--g)}
+ .review-copy p{max-width:none}
+ .reasons{grid-template-columns:1fr;gap:26px}
+ .reasons>div+div{border-inline-start:0;border-top:1px solid #dfb88c55;padding-top:26px}
+ .reasons .ic{margin-bottom:12px}
+ .reasons p{margin-top:8px}
+}
+@media(max-width:700px){
+ .rituals-grid{grid-template-columns:1fr;gap:44px}
+ #rituels .intro{margin-bottom:30px}
+ .rituals-grid h3{margin-top:20px}
+ .rituals-grid p{margin:10px auto 14px;font-size:.95rem}
+}
+.ritual-links .steps{border-top:0;border-bottom:var(--line);text-align:start}
+.steps summary{font-size:1.5rem;padding:14px 2px}
+.steps ol{margin:0 0 20px;padding-inline-start:24px;font-size:.94rem;color:#674037;line-height:1.75}
+.steps li+li{margin-top:8px}
+.steps li::marker{color:#89552b}
+footer .links{row-gap:16px}
+#livraison,#retours{scroll-margin-top:14px}

@@ -100,7 +100,7 @@
     sectionWatch.unobserve(e.target)
    }})
   },{threshold:.06,rootMargin:'0px 0px 20px'});
-  all('.item,.intro,.story,#faq>div:first-child,#answers details,footer>a img').forEach(el=>sectionWatch.observe(el));
+  all('.item,.intro,.story,.rituals-grid article,.reasons>div,#avis>div,#review-form,#faq>div:first-child,#answers details,footer>a img').forEach(el=>sectionWatch.observe(el));
  }
  function refilter(selected){
   all('[data-filter]').forEach(n=>n.setAttribute('aria-pressed',n===selected?'true':'false'));
