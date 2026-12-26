@@ -140,6 +140,12 @@ dialog[open]::backdrop{animation:veil .4s both}
 .delivery{justify-content:flex-start;font-size:.9375rem;color:#75442c;margin-bottom:12px}
 .delivery span{margin-inline-start:auto;white-space:nowrap}
 [dir=rtl] .shipping-banner{font-size:.875rem}
+.shipping-banner span,.pack-delivery,.delivery div{text-wrap:balance}
+@media(max-width:600px){
+ .shipping-banner{flex-direction:column;gap:1px;line-height:1.4}
+ .shipping-banner .ic{display:none}
+ .shipping-banner span:last-child{color:#794727}
+}
 
 /* Keep prices aligned when a product summary wraps. */
 .item>a[data-product]{display:flex;flex-direction:column;flex:1}

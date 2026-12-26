@@ -77,13 +77,15 @@ const size=p=>p===pack?t('4 × 50 ml','4 قنينات، 50 مل لكل وحدة'
 const meta=p=>size(p)+'  ·  '+amount(price(p));
 const orderTotal=()=>products.reduce((sum,p)=>sum+(basket[p.key]||0)*price(p),0);
 const totalLabel=()=>t('Total','المجموع');
-const delivery=()=>t('Livraison gratuite partout au Maroc','التوصيل مجاني فالمغرب كامل');
+const delivery=()=>t('Livraison gratuite partout au Maroc en 24 à 48 h','التوصيل مجاني فالمغرب كامل فـ 24 حتى 48 ساعة');
+const payment=()=>t('Paiement à la livraison','الدفع عند الاستلام');
+const shippingBanner=()=>'<span>'+delivery()+'</span>'+icon('flower')+'<span>'+payment()+'</span>';
 const savings=()=>t('Économisez ','وفّري ')+amount(oils.reduce((sum,p)=>sum+price(p),0)-price(pack));
 const icon=k=>'<svg class="ic" aria-hidden="true"><use href="#i-'+k+'"/></svg>';
 const img=p=>'<img src="assets/'+(p.image||p.key)+'.webp" alt="" loading="lazy">';
 const link=p=>'<a href="#'+p.key+'" data-product="'+p.key+'">';
 const heading=(el,s)=>one(el).innerHTML=s;
-const messageHelp=()=>t('Ajoutez votre ville pour confirmer le délai et les moyens de paiement. Envoyez la demande sur WhatsApp ou copiez-la pour Instagram.','زيدي مدينتك باش نأكدو ليك مدة التوصيل وطرق الأداء. صيفطي الطلب فواتساب أو نسخيه لإنستغرام.');
+const messageHelp=()=>t('Précisez votre ville, puis envoyez votre commande sur WhatsApp ou copiez le message pour Instagram.','زيدي مدينتك، وصيفطي الطلب فواتساب أو نسخي الرسالة لإنستغرام.');
 const waLink=message=>whatsappUrl+'?text='+encodeURIComponent(message);
 const external='target="_blank" rel="noopener noreferrer"';
 function orderMessage(items){
@@ -91,8 +93,7 @@ function orderMessage(items){
  return [
   t('Bonjour Zoyot Bladi, je souhaite commander','سلام زيوت بلادي، بغيت نطلب'),
   ...items.map(([p,n])=>n+' × '+t(...p.name)+' ('+size(p)+') — '+amount(n*price(p))),
-  delivery(),totalLabel()+' — '+amount(total),
-  t('Quel est le délai prévu pour ma ville ? Le paiement à la livraison est-il possible ?','شحال غادي ياخد التوصيل لمدينتي؟ واش نقدر نخلّص عند الاستلام؟')
+  delivery(),payment(),totalLabel()+' — '+amount(total)
  ].join('\n');
 }
 function directOrder(p,n=1){return waLink(orderMessage([[p,n]]))}
@@ -108,7 +109,7 @@ function packCard(){
    <h3>${link(pack)}${t(...pack.name)}</a></h3>
    <p class="pack-summary">${t(...pack.summary)}</p>
    <strong>${amount(price(pack))}</strong>
-   <span class="pack-delivery">${delivery()}</span>
+   <span class="pack-delivery">${delivery()}<br>${payment()}</span>
    <button class="button cream" data-add="Pack">${t('Ajouter le pack au panier','زيدي الباك للسلة')}</button>
    ${orderLink(pack)}
   </div>
@@ -117,7 +118,7 @@ function packCard(){
 function render(){
  document.documentElement.lang=t('fr','ar');document.documentElement.dir=t('ltr','rtl');
  document.title=t('Zoyot Bladi — Huiles naturelles pour la peau et les cheveux','زيوت بلادي — زيوت طبيعية للبشرة والشعر');
- heading('.shipping-banner',icon('flower')+delivery()+icon('flower'));
+ heading('.shipping-banner',shippingBanner());
  const nav=[['collection',t('Nos huiles','زيوتنا')],['rituels',t('Rituels','روتين العناية')],['maison',t('La Maison','قصّتنا')],['avis',t('Avis','الآراء')],['faq',t('Questions','أسئلة شائعة')],['contact',t('Contact','تواصل معنا')]];
  const navMarkup=items=>items.map(([id,label])=>'<a href="#'+id+'">'+label+'</a>').join('');
  one('header .links').innerHTML=navMarkup(nav.filter(([id])=>id!=='faq'));
@@ -184,7 +185,7 @@ function draw(k){
  let result='';
  if(p){
  quantity=1;
- result='<div class="detailBox"><img class="detail" src="assets/'+(p.image||p.key)+'.webp" alt="'+t(...p.name)+'"></div><div class="label">'+meta(p)+'</div><div class="delivery">'+icon('flower')+delivery()+'</div>'+(p===pack?'<b>'+savings()+'</b>':'')+'<p class="product-description">'+t(...p.desc)+'</p><span class="minor">'+(p===pack?t('4 flacons en verre avec pipette','4 قنينات زجاجية مع قطّارة لكل وحدة'):t('Flacon en verre avec pipette','قنينة زجاجية مع قطّارة'))+'</span>'+productGuide(p)+'<div class="buy">'+quantities(1,'product')+'<button class="button outline" data-source="detail" data-add="'+k+'">'+t('Ajouter au panier','زيدي للسلة')+'</button>'+orderLink(p,true)+'</div>'
+ result='<div class="detailBox"><img class="detail" src="assets/'+(p.image||p.key)+'.webp" alt="'+t(...p.name)+'"></div><div class="label">'+meta(p)+'</div><div class="delivery">'+icon('flower')+'<div>'+delivery()+'<br>'+payment()+'</div></div>'+(p===pack?'<b>'+savings()+'</b>':'')+'<p class="product-description">'+t(...p.desc)+'</p><span class="minor">'+(p===pack?t('4 flacons en verre avec pipette','4 قنينات زجاجية مع قطّارة لكل وحدة'):t('Flacon en verre avec pipette','قنينة زجاجية مع قطّارة'))+'</span>'+productGuide(p)+'<div class="buy">'+quantities(1,'product')+'<button class="button outline" data-source="detail" data-add="'+k+'">'+t('Ajouter au panier','زيدي للسلة')+'</button>'+orderLink(p,true)+'</div>'
  }else if(k==='menu')result='<nav class="links">'+one('footer .links').innerHTML+'</nav>';
  else if(k==='search')result='<input id="searchInput" type="search" aria-label="'+titles().search+'" placeholder="'+t('Rose, romarin, cheveux…','الورد، أزير، الشعر…')+'"><div id="matches"></div>';
  else if(k==='privacy')result='<p>'+t('Votre langue et votre panier sont enregistrés dans ce navigateur. Vous pouvez retirer chaque article du panier ou effacer les données du site dans votre navigateur.','اختيار اللغة والسلة كيتحفظو فهاد المتصفح. تقدري تحيدي كل منتج من السلة أو تمسحي بيانات الموقع فالمتصفح ديالك.')+'</p><p>'+t('Le site ne demande ni adresse ni paiement. Les informations que vous décidez d’envoyer par messagerie sont traitées selon les règles du service choisi.','الموقع ما كيطلب لا عنوان لا أداء. المعلومات اللي كتختاري تصيفطي عبر تطبيقات التواصل كتخضع لشروط التطبيق اللي اخترتي.')+'</p>';
@@ -222,13 +223,13 @@ function ask(message,label){
  return `<a class="ask" href="${waLink(message)}" ${external}>${icon('whatsapp')}${label}</a>`;
 }
 function serviceSummary(){
- return '<p class="service-note">'+t('Délai selon votre ville. Vérifiez la possibilité de payer à la livraison avant de confirmer.','المدة حسب المدينة. تأكدي من إمكانية الأداء عند الاستلام قبل ما تأكدي الطلب.')+'</p>';
+ return '<p class="service-note">'+payment()+'</p>';
 }
 function serviceQuestions(){
  const law='https://adala.justice.gov.ma/api/uploads/2024/03/01/protection%20de%20consommateur-1709283839988.pdf#page=18';
  return [
-  [t('Livraison au Maroc · Quel délai ?','التوصيل فالمغرب · شحال كيستغرق؟'),delivery()+t('. Le délai dépend de votre destination. Indiquez votre ville dans la demande pour obtenir une date estimée avant de confirmer votre commande.','. المدة كتختلف حسب المدينة. عطينا اسم مدينتك باش نعطيوك التاريخ التقريبي قبل ما تأكدي الطلب.')+ask(t('Bonjour, je voudrais connaître la date de livraison estimée pour ma ville.','سلام، بغيت نعرف شحال كياخد التوصيل لمدينتي.'),t('Demander un délai','سولي على المدة')),'livraison'],
-  [t('Puis-je payer à la livraison ?','واش نقدر نخلّص عند الاستلام؟'),t('Aucun paiement sur le site. Nous vérifions avec vous si le paiement à la livraison est proposé dans votre ville. Votre message WhatsApp inclut déjà cette question.','ما كاين حتى أداء فالموقع. خاصنا نأكدو ليك واش الأداء عند الاستلام متوفر فمدينتك. هاد السؤال راه موجود فرسالة الطلب فواتساب.'),'paiement'],
+  [t('Quels sont les frais et délais de livraison ?','شحال كياخد التوصيل وشحال الثمن ديالو؟'),delivery()+t(', dès le premier flacon.','، حتى إلا طلبتي غير قنينة وحدة.'),'livraison'],
+  [t('Puis-je payer à la livraison ?','واش نقدر نخلّص عند الاستلام؟'),t('Oui, vous payez à la réception de votre colis, partout au Maroc. Aucun paiement en ligne n’est nécessaire.','إيه، كتخلّصي ملي كيوصلك الطلب فين ما كنتي فالمغرب. ما خاصك تخلّصي والو فالموقع.'),'paiement'],
   [t('Comment demander un retour ou un échange ?','كيفاش نقدر نرجّع أو نبدّل منتج؟'),
    t('Indiquez le produit et la date de réception par WhatsApp ou par e-mail. Pour un échange, précisez le produit souhaité afin de vérifier sa disponibilité. En cas de flacon cassé ou d’erreur, vous pouvez joindre une photo.','تواصلي معانا فواتساب أو بالإيميل وذكري المنتج وتاريخ الاستلام. للتبديل، قولي لينا شنو بغيتي باش نتأكدو واش متوفر. إلا وصلاتك قنينة مكسورة أو منتج آخر، تقدري ترفقي صورة.')+
    '<br><br>'+t('Pour les achats à distance éligibles, le délai de rétractation est de 7 jours dès réception, ou 30 jours si les informations requises ne sont pas confirmées par écrit. Aucun motif ni pénalité, hors frais de retour éventuels. Remboursement intégral dans les 15 jours suivant la rétractation. Des exceptions légales existent.','فالشراء عن بعد اللي كيشملو حق التراجع، عندك 7 أيام من نهار الاستلام، وكيولي الأجل 30 يوم إلا ما تأكداتش المعلومات المطلوبة كتابياً. بلا تبرير ولا غرامة، مع احتمال مصاريف الإرجاع. المبلغ كامل كيرجع فأجل أقصاه 15 يوم من التراجع. كاينين استثناءات قانونية.')+
@@ -258,7 +259,7 @@ function productGuide(p){
  return '<div class="guide">'+
   details(t('Ingrédients','المكوّنات'),composition+info+ask(t('Bonjour, puis-je avoir la liste complète des ingrédients de ce produit ? ','سلام، ممكن تصيفطو ليا المكوّنات كاملة ديال ')+name,t('Demander la composition','طلبي المكوّنات')))+
   details(t('Mode d’emploi et précautions','الاستعمال والاحتياطات'),t(...care[p.key])+' '+precautions+ask(t('Bonjour, pouvez-vous préciser la quantité, la fréquence et les précautions pour ce soin ? ','سلام، بغيت نعرف الكمية وعدد المرات والاحتياطات ديال ')+name,t('Demander le mode d’emploi','طلبي طريقة الاستعمال')))+
-  details(t('Livraison, paiement et retours','التوصيل والأداء والإرجاع'),delivery()+t('. Délai et paiement à la livraison à confirmer selon votre ville. ','. المدة وإمكانية الأداء عند الاستلام خاصها التأكيد حسب مدينتك. ')+'<a class="legal-source" href="#retours">'+t('Retours et échanges','الإرجاع والتبديل')+'</a>')+'</div>';
+  details(t('Livraison, paiement et retours','التوصيل والأداء والإرجاع'),delivery()+'. '+payment()+'. <a class="legal-source" href="#retours">'+t('Retours et échanges','الإرجاع والتبديل')+'</a>')+'</div>';
 }
 function ritualSteps(key){
  const skin=key==='peau';
@@ -282,7 +283,7 @@ function renderBoutique(){
  const reasons=[
   ['dropper',t('Le geste précis','قطرة بقطرة'),t('Une pipette pour doser chaque huile, dans un flacon en verre de 50 ml.','كل زيت فقنينة زجاجية ديال 50 مل مع قطّارة باش تتحكّمي فالكمية.')],
   ['parcel',t('La collection complète','المجموعة كاملة'),t('Quatre huiles pour ','أربع زيوت بـ')+amount(price(pack))+'. '+savings()+t(' par rapport à l’achat séparé.',' مقارنة مع شراء كل قنينة بوحدها.')],
-  ['truck',t('La livraison offerte','التوصيل مجاني'),t('Partout au Maroc, dès le premier flacon.','للمغرب كامل، حتى إلا طلبتي قنينة وحدة.')]
+  ['truck',t('La livraison offerte','التوصيل مجاني'),t('Partout au Maroc en 24 à 48 h. ','فالمغرب كامل فـ 24 حتى 48 ساعة. ')+payment()+'.']
  ];
  heading('#pourquoi',`<h2 id="why-title">${t('Pourquoi <em>Zoyot Bladi</em> ?','علاش زيوت بلادي؟')}</h2><div class="reasons">${reasons.map(([symbol,label,copy])=>`<div>${icon(symbol)}<h3>${label}</h3><p>${copy}</p></div>`).join('')}</div>`);
  reviewForm();
