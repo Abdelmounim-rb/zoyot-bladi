@@ -180,3 +180,34 @@ footer .links{flex-wrap:wrap}
 @media(max-width:430px){
  footer .links{display:grid;grid-template-columns:1fr 1fr;justify-items:center;gap:14px}
 }
+
+/* Keep the shortcut on the physical right in both languages. */
+:root{
+ --wa-size:clamp(50px,4.4vw,60px);
+ --wa-gap:clamp(14px,2vw,32px);
+ --wa-right:calc(var(--wa-gap) + env(safe-area-inset-right,0px));
+ --wa-bottom:calc(var(--wa-gap) + env(safe-area-inset-bottom,0px));
+ --wa-clear:calc(var(--wa-right) + var(--wa-size) + 12px);
+}
+.whatsapp-float{
+ position:fixed;right:var(--wa-right);bottom:var(--wa-bottom);z-index:4;
+ display:grid;place-items:center;width:var(--wa-size);height:var(--wa-size);
+ border-radius:50%;border:1px solid var(--gold);color:var(--cream);
+ background:linear-gradient(145deg,#621a2a,var(--wine) 70%);
+ box-shadow:0 5px 18px #27000a40,inset 0 1px 1px #ffebd233;
+ transition:transform .35s var(--ease),box-shadow .35s var(--ease);
+}
+.whatsapp-float::before{content:"";position:absolute;inset:4px;border:1px solid #dfb88c55;border-radius:inherit}
+.whatsapp-float .ic{width:calc(var(--wa-size) * .5);height:calc(var(--wa-size) * .5);stroke-width:1.6}
+@media(hover:hover) and (pointer:fine){
+ .whatsapp-float:hover{transform:translateY(-3px);box-shadow:0 9px 24px #27000a54,inset 0 1px 1px #ffebd255}
+}
+.whatsapp-float:active{transform:scale(.96)}
+.whatsapp-float:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.spot{right:max(var(--g),var(--wa-clear))}
+.base{padding-right:max(0px,calc(var(--wa-clear) - var(--g)))}
+@media(max-width:480px){
+ .spot{max-width:36vw;text-wrap:balance}
+ .base{padding-right:0}
+ footer{padding-bottom:calc(var(--wa-bottom) + var(--wa-size) + 12px)}
+}
